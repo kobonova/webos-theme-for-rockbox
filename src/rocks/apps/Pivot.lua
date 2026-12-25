@@ -4,9 +4,24 @@
 -- Actual music, clocks, reading and key handling. Never writes any firmware.
 require("rb_defines")
 require("buttons")
-require("strftime")
 local B,DIR = rb.buttons,"/.rockbox/Pivot/"
-local UI={}
+local UI={clock=require("strftime")}
+-- Rockbox has no timezone on the player. The SDL host, however, may use
+-- local mktime and UTC gmtime. Round-trip wall time to find the offset
+-- without hardcoding a timezone. strftime.lua uses zero-based month/wday.
+function UI.date(fmt)
+    local now=os.time()
+    if not now then return os.date(fmt) end
+    if not UI.timeOffset or not UI.refresh or now>=UI.refresh then
+        local t=UI.clock.gmtime(now)
+        local localTime=os.time({year=t.year+1900,month=t.month+1,day=t.day,
+                                 hour=t.hour,min=t.min,sec=t.sec})
+        local delta=localTime and now-localTime or 0
+        UI.timeOffset=math.abs(delta)<=14*3600 and delta or 0
+        UI.refresh=now+300
+    end
+    return UI.clock.os_date(fmt,now+UI.timeOffset)
+end
 function UI.setting(key,default)
     local ok,value=pcall(function()
         require("settings")
@@ -87,7 +102,7 @@ local function bar()
     local pen=paper and brown or white
     local power=rb.battery_level()
     label("Pivot",24,21,60,small,pen)
-    middle(os.date("%H:%M"),21,62,small,pen)
+    middle(UI.date("%H:%M"),21,62,small,pen)
     label(power<0 and "--" or power.."%",191,21,39,small,pen,"r")
     rb.lcd_set_foreground(pen)
     rb.lcd_drawrect(196,17,18,9)
@@ -732,7 +747,7 @@ function U.fn.cycle() return ({UI.L("顺序","Off"),UI.L("全部","All"),UI.L("�
 function U.fn.yn(b) return b and UI.L("开","On") or UI.L("关","Off") end
 function U.fn.pct(b) return b and b>=0 and b.."%" or "--" end
 function U.fn.getDate()
-    local tm=os.date("*t")
+    local tm=UI.date("*t")
     if not UI.zh then
         local day=({"Sun","Mon","Tue","Wed","Thu","Fri","Sat"})[tm.wday+1]
         local month=({"Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"})[tm.month+1]
@@ -830,7 +845,7 @@ end
 function U.fn.clock()
     U.fn.scene("time")
     label(UI.L("时钟","Clock"),24,52,131,title)
-    digits(os.date("%H"),os.date("%M"),131)
+    digits(UI.date("%H"),UI.date("%M"),131)
     middle(U.fn.getDate(),177,202,body)
     middle(UI.L("打开秒表","Open stopwatch"),251,150,bold)
     hint("",UI.L("确认秒表","Stopwatch"),UI.L("返回上级","Back"))
@@ -838,7 +853,7 @@ end
 function U.fn.glance()
     local playing=now()
     U.fn.scene(playing==0 and "glance" or "glanceplay")
-    digits(os.date("%H"),os.date("%M"),82)
+    digits(UI.date("%H"),UI.date("%M"),82)
     middle(U.fn.getDate(),122,204,small)
     local ok,name=pcall(titleText)
     label(ok and name or UI.L("音乐","Music"),81,173,134,bold)
@@ -870,7 +885,7 @@ function U.fn.sleep()
     U.fn.toggleView(active)
     local s=U.edited and (U.mins..UI.L(" 分钟"," min")) or active and ((left+59)/60)..UI.L(" 分钟"," min") or UI.L("定时已关闭","Timer off")
     middle(s,196,201,title)
-    local t=os.date("*t")
+    local t=UI.date("*t")
     local untilmin=(t.hour*60+t.min+(left+t.sec)/60)%1440
     middle(U.edited and UI.L("确认应用新时长","Press OK to apply") or active and string.format(UI.L("将在 %02d:%02d 停止播放","Playback ends at %02d:%02d"),untilmin/60,untilmin%60) or UI.L("确认键开启 30 分钟定时","Press OK for 30 min"),235,204,small,mist)
     hint(UI.L("滑动选时","Adjust"),U.edited and UI.L("确认应用","Apply") or active and UI.L("确认关闭","Turn off") or UI.L("确认开启","Start"),UI.L("返回上级","Back"))
