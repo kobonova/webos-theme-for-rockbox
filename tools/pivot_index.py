@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: GPL-2.0-or-later
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 # Copyright 2026 kobonova
 """Build optional local folder indexes for Pivot on the FiiO M3K.
 

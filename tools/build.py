@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: GPL-2.0-or-later
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 # Copyright 2026 kobonova
 """Build the three Pivot archives, using only allowlisted files."""
 from pathlib import Path
 from hashlib import sha256
+import json
 import os
 import re
 import subprocess
@@ -14,7 +15,7 @@ from progress import progress_images
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "dist"
-VERSION = "1.2.0"
+VERSION = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["version"]
 NAME = "Pivot-M3K-" + VERSION
 
 
@@ -50,8 +51,12 @@ def package(label, payload):
     files["Pivot-Docs/FILES.sha256"] = checksum(payload)
     for n in ("NOTICE.txt", "HanSans-OFL.txt", "Outfit-OFL.txt"):
         files["Pivot-Docs/" + n] = (ROOT / "fonts" / n).read_bytes()
-    for n in ("LICENSE", "LICENSES/CC-BY-SA-4.0.txt", "LICENSES/Source-Serif-4-OFL.txt", "NOTICE.md"):
+    for n in ("LICENSES/CC-BY-SA-4.0.txt", "LICENSES/Source-Serif-4-OFL.txt", "NOTICE.md"):
         files["Pivot-Docs/" + n] = (ROOT / n).read_bytes()
+    if label != "Fonts":
+        files["Pivot-Docs/LICENSE"] = (ROOT / "LICENSE").read_bytes()
+    if label == "Full":
+        files["Pivot-Docs/LICENSES/GPL-2.0.txt"] = (ROOT / "LICENSES/GPL-2.0.txt").read_bytes()
     for lang in ("zh", "en"):
         files["INSTALL." + lang + ".md"] = (ROOT / "docs" / ("INSTALL." + lang + ".md")).read_bytes()
     if label == "Full":

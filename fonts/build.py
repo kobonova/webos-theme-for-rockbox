@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-2.0-or-later
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 # Copyright (c) 2026 kobonova
 """Rebuild Pivot RB12 fonts or extract verified copies from a release archive.
 The bitmap fonts themselves are distributed under OFL-1.1.

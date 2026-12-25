@@ -25,7 +25,7 @@ python3 -B fonts/build.py --verify
 
 五款中英文字库以 [Outfit 1.100](https://github.com/googlefonts/Outfit-Fonts/tree/902773808eb372f70fb34e8946dd1ffe604efc79) 呈现拉丁字符，以 [思源黑体 SC 2.005](https://github.com/adobe-fonts/source-han-sans/releases/tag/2.005R) 补充中文等字符。两款大字号仅为时钟、秒表和音量等场景保留数字、符号和少量字母。全部采用等宽数字。覆盖范围限于部分基本多文种平面字符，缺字显示问号。
 
-发布这些字库时请保留 [NOTICE.txt](NOTICE.txt)、[Outfit-OFL.txt](Outfit-OFL.txt) 和 [HanSans-OFL.txt](HanSans-OFL.txt)。字体为 OFL-1.1，构建脚本为 GPL-2.0-or-later。
+发布这些字库时请保留 [NOTICE.txt](NOTICE.txt)、[Outfit-OFL.txt](Outfit-OFL.txt) 和 [HanSans-OFL.txt](HanSans-OFL.txt)。字体为 OFL-1.1，本项目的构建脚本 `fonts/build.py` 采用 [MITNC-1.0](../LICENSE)。外部工具 `convttf` 保留上游许可。
 
 ## English
 
@@ -50,7 +50,7 @@ The reference build used Python 3.12.16, Pillow 13.0.0 with bundled FreeType 2.1
 
 Five multilingual fonts use [Outfit 1.100](https://github.com/googlefonts/Outfit-Fonts/tree/902773808eb372f70fb34e8946dd1ffe604efc79) for Latin text and [Source Han Sans SC 2.005](https://github.com/adobe-fonts/source-han-sans/releases/tag/2.005R) for Chinese and other supported characters. The two larger fonts contain only the characters needed for the clock, stopwatch and audio controls. All seven use tabular figures. Coverage is limited to a subset of the Basic Multilingual Plane. Missing characters fall back to a question mark.
 
-Keep [NOTICE.txt](NOTICE.txt), [Outfit-OFL.txt](Outfit-OFL.txt) and [HanSans-OFL.txt](HanSans-OFL.txt) with the fonts. The fonts are OFL-1.1 and the build script is GPL-2.0-or-later.
+Keep [NOTICE.txt](NOTICE.txt), [Outfit-OFL.txt](Outfit-OFL.txt) and [HanSans-OFL.txt](HanSans-OFL.txt) with the fonts. The fonts are OFL-1.1 and Pivot’s `fonts/build.py` uses [MITNC-1.0](../LICENSE). The external `convttf` utility retains its upstream license.
 
 ### Build commands
 

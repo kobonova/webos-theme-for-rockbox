@@ -1,9 +1,9 @@
 {
   "name": "pivot-rockbox-m3k",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "webOS Theme for Rockbox · Pivot for the FiiO M3K",
   "private": true,
-  "license": "GPL-2.0-or-later",
+  "license": "SEE LICENSE IN LICENSE",
   "engines": { "node": ">=22.12" },
   "scripts": { "render": "node tools/render.cjs", "build": "python3 -B tools/build.py" },
   "dependencies": { "sharp": "0.35.6" }

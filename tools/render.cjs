@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
+// Copyright 2026 kobonova
 // Pivot for FiiO M3K, 240 × 320. Run from the checkout with node tools/render.cjs.
 // All backgrounds are 24-bit BMP. Rockbox draws text, progress and album covers at runtime.
 'use strict'

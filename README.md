@@ -1,6 +1,6 @@
 # Pivot · webOS Theme for Rockbox
 
-**简体中文** · [English](README.en.md) · [1.2 更新与界面预览](https://github.com/kobonova/webos-theme-for-rockbox/releases/tag/v1.2.0)
+**简体中文** · [English](README.en.md) · [1.2 更新与界面预览](https://github.com/kobonova/webos-theme-for-rockbox/releases/tag/v1.2.1) · [MITNC-1.0](LICENSE)
 
 Pivot 为 **飞傲 FiiO M3K（240 × 320）** 带来两套受 webOS 启发的 Rockbox 主题，绿叶 Leaf 和珊瑚 Coral。可以保留 Rockbox 原生菜单，也可以打开 Pivot 中英双语主屏，从底栏进入音乐、书架、工具和设置。
 
@@ -12,13 +12,13 @@ Pivot 为 **飞傲 FiiO M3K（240 × 320）** 带来两套受 webOS 启发的 Ro
 
 播放器须已能启动 Rockbox。安装包不含固件、引导器、音乐或电子书。**以下三个包只需选一个。**
 
-| v1.2.0 | 适合谁 |
+| v1.2.1 | 适合谁 |
 | --- | --- |
-| [Full 完整版](https://github.com/kobonova/webos-theme-for-rockbox/releases/download/v1.2.0/Pivot-M3K-1.2.0-Full.zip) | 想使用 Pivot 主屏、曲库、阅读器、时钟和秒表。含两套主题、七款字体和电脑端曲库索引工具，需要 Rockbox 的 Lua 插件 |
-| [Theme 主题版](https://github.com/kobonova/webos-theme-for-rockbox/releases/download/v1.2.0/Pivot-M3K-1.2.0-Theme.zip) | 只想换原生菜单和播放页的外观。含两套主题和七款字体，无需 Lua |
-| [Fonts 字体包](https://github.com/kobonova/webos-theme-for-rockbox/releases/download/v1.2.0/Pivot-M3K-1.2.0-Fonts.zip) | 只需要七个 Rockbox 点阵字体文件 |
+| [Full 完整版](https://github.com/kobonova/webos-theme-for-rockbox/releases/download/v1.2.1/Pivot-M3K-1.2.1-Full.zip) | 想使用 Pivot 主屏、曲库、阅读器、时钟和秒表。含两套主题、七款字体和电脑端曲库索引工具，需要 Rockbox 的 Lua 插件 |
+| [Theme 主题版](https://github.com/kobonova/webos-theme-for-rockbox/releases/download/v1.2.1/Pivot-M3K-1.2.1-Theme.zip) | 只想换原生菜单和播放页的外观。含两套主题和七款字体，无需 Lua |
+| [Fonts 字体包](https://github.com/kobonova/webos-theme-for-rockbox/releases/download/v1.2.1/Pivot-M3K-1.2.1-Fonts.zip) | 只需要七个 Rockbox 点阵字体文件 |
 
-可对照 [SHA-256 校验值](https://github.com/kobonova/webos-theme-for-rockbox/releases/download/v1.2.0/SHA256SUMS.txt) 检查下载。GitHub 的 Source code 压缩包供开发使用。
+可对照 [SHA-256 校验值](https://github.com/kobonova/webos-theme-for-rockbox/releases/download/v1.2.1/SHA256SUMS.txt) 检查下载。GitHub 的 Source code 压缩包供开发使用。
 
 ## 安装与使用
 
@@ -45,7 +45,7 @@ Pivot 为 **飞傲 FiiO M3K（240 × 320）** 带来两套受 webOS 启发的 Ro
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
-python3 -B fonts/build.py --extract ./Pivot-M3K-1.2.0-Fonts.zip
+python3 -B fonts/build.py --extract ./Pivot-M3K-1.2.1-Fonts.zip
 python3 -B tools/build.py
 python3 -B tools/verify.py
 ```
@@ -54,6 +54,8 @@ python3 -B tools/verify.py
 
 ## 许可与来源
 
-代码采用 [GPL-2.0-or-later](LICENSE)，字库采用 [OFL 1.1](fonts/NOTICE.txt)。作者有权授权的原创美术和文档部分采用 [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt)。
+从 **v1.2.1** 起，Pivot 自有的主题配置、播放与菜单皮肤、布局和独立工具采用 [MIT + NO CLAUDE（MITNC-1.0）](LICENSE)。第 2 条排除了 Anthropic 等特定主体，因此该许可属于源码可用许可，不符合 [OSI 开源定义第 5 条](https://opensource.org/osd)。再分发时请保留许可全文。
+
+Lua 主屏继续采用 [GPL-2.0-or-later](LICENSES/GPL-2.0.txt)，字体采用 [OFL 1.1](fonts/NOTICE.txt)。作者有权授权的原创美术和文档部分采用 [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt)。v1.1.0 和 v1.2.0 已发布代码的 GPL 授权保持有效。
 
 Pivot 是独立的非官方项目。部分重绘图标和珊瑚壁纸参考了历史 webOS 设计，原作和商标的第三方授权未经独立核实。复用前请阅读[素材来源与许可范围](NOTICE.md)。

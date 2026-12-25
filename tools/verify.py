@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: GPL-2.0-or-later
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 # Copyright 2026 kobonova
 """Verify the three published Pivot packages without mounting a player."""
 from hashlib import sha256
@@ -45,13 +45,14 @@ def layout(kind):
 
     for file in ("NOTICE.txt", "HanSans-OFL.txt", "Outfit-OFL.txt"):
         source("Pivot-Docs/" + file, "fonts/" + file)
-    for file in ("LICENSE", "LICENSES/CC-BY-SA-4.0.txt", "LICENSES/Source-Serif-4-OFL.txt", "NOTICE.md"):
+    for file in ("LICENSES/CC-BY-SA-4.0.txt", "LICENSES/Source-Serif-4-OFL.txt", "NOTICE.md"):
         source("Pivot-Docs/" + file, file)
     for file in ("INSTALL.en.md", "INSTALL.zh.md"):
         source(file, "docs/" + file)
     files["Pivot-Docs/FILES.sha256"] = None
 
     if kind != "Fonts":
+        source("Pivot-Docs/LICENSE", "LICENSE")
         source(".rockbox/wps/PivotGlass.sbs", "src/wps/PivotGlass.sbs")
         images("wps/PivotGlass", "battery coral leaf menu-bg menu-focus menu-row")
         for style in ("Leaf", "Coral"):
@@ -61,6 +62,7 @@ def layout(kind):
                    "progress-end progress-track progress transport wps-bg")
 
     if kind == "Full":
+        source("Pivot-Docs/LICENSES/GPL-2.0.txt", "LICENSES/GPL-2.0.txt")
         for file in ("INDEX.md", "INDEX.en.md"):
             source("Pivot-Docs/" + file, "docs/" + file)
         source("Pivot-Docs/pivot_index.py", "tools/pivot_index.py")
