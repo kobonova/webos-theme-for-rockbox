@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" fill="none"><defs>
+    <linearGradient id="wos-app-catalog-bag-front" x1="0.0" y1="0.8" x2="1.0" y2="0.15">
+      <stop offset="0" stop-color="#FFFFFF" />
+      <stop offset=".55" stop-color="#F6F7F6" />
+      <stop offset="1" stop-color="#DCE1E2" />
+    </linearGradient>
+    <linearGradient id="wos-app-catalog-bag-side" x1="0" y1=".35" x2="1" y2=".4">
+      <stop offset="0" stop-color="#72777A" />
+      <stop offset="1" stop-color="#A9ACAF" />
+    </linearGradient>
+    <linearGradient id="wos-app-catalog-bag-inner" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFA33E" />
+      <stop offset="1" stop-color="#F17209" />
+    </linearGradient>
+    <linearGradient id="palm-orange-ink" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#EF790D" />
+      <stop offset="1" stop-color="#C5560B" />
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".34" /><stop offset=".52" stop-color="#ffffff" stop-opacity=".23" /><stop offset="1" stop-color="#ffffff" stop-opacity=".08" /></linearGradient><linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".70" /><stop offset=".22" stop-color="#ffffff" stop-opacity=".23" /><stop offset=".56" stop-color="#ffffff" stop-opacity=".06" /><stop offset="1" stop-color="#ffffff" stop-opacity=".40" /></linearGradient><radialGradient id="contact" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#070e11" stop-opacity=".44" /><stop offset=".77" stop-color="#070e11" stop-opacity=".43" /><stop offset=".9" stop-color="#070e11" stop-opacity=".20" /><stop offset="1" stop-color="#070e11" stop-opacity="0" /></radialGradient></defs><g id="01 Glass"><ellipse cx="128" cy="132" rx="111" ry="111" fill="url(#glass)" opacity="1" /><circle cx="128" cy="132" r="110.5" fill="none" stroke="url(#rim)" stroke-width="1.25" /></g><g id="02 Tote" transform="matrix(0.9776128 -0.0683613 0.0683613 0.9776128 -6.8846865 9.6158176) "><ellipse cx="128" cy="160" rx="110" ry="92" fill="url(#contact)" opacity="1" /><g id="Body" transform="scale(2.666666667)">
+    <path d="M13 31L80 28L80.2 74.5L29.2 90.2L14.4 76.2Z" fill="#162C35" opacity=".13" />
+    <path d="M12 29.3L27.1 37.6C30.5 53 31.0 73.3 28.65 89.1L14.3 74.4C17 60.3 16.3 42.7 12 29.3Z" fill="url(#wos-app-catalog-bag-side)" stroke="#9AA5AA" stroke-width=".6" />
+    <path d="M12 29.3L62.4 20.1L82.1 27.4L27.1 37.8Z" fill="#FAFDFE" />
+    <path d="M14.4 29.9L62.7 20.95L79.9 27.22L27.3 37.25Z" fill="url(#wos-app-catalog-bag-inner)" id="Bag-lining-orange" />
+    <path d="M61.95 21.1L79.88 27.2L61.9 30.67Z" fill="#A94F05" id="Bag-lining-fold" />
+    <path d="M27.1 37.8L82.1 27.4C77.5 42.3 75.8 60.5 79.5 73.8L28.65 89.1C30.7 73.5 30.6 54 27.1 37.8Z" fill="url(#wos-app-catalog-bag-front)" stroke="#E5E7E6" stroke-width=".24" />
+    <path d="M27.5 38.15C30.8 54.0 30.9 73.6 29.0 88.2" stroke="#FFFFFF" stroke-opacity=".8" stroke-width=".9" />
+    <path d="M27.8 29.95C27.3 18.05 34.9 9.6 41.4 11.8C48.3 13.3 51.8 19.5 52.3 26.4" stroke="#AAA9A6" stroke-width="1.1" stroke-linecap="round" />
+    <path d="M28.0 29.65C27.7 18.2 35.1 10.2 41.5 12.2C47.6 13.65 51.4 19.65 51.85 26.15" stroke="#FFFFFF" stroke-width=".81" />
+    <path d="M40.75 34.5C39.9 24.25 47.15 15.35 54.65 16.45C61.55 17.25 65.6 23.0 66.7 29.45" stroke="#C0BFBA" stroke-width=".85" />
+    <path d="M41.15 34.15C40.6 24.4 47.45 15.9 54.7 16.95C61.1 17.6 65.25 22.85 66.15 29.2" stroke="#FFFFFF" stroke-width=".81" />
+    </g></g><g id="03 Stamp" transform="matrix(0.9776128 -0.0683613 0.0683613 0.9776128 -6.8846865 9.6158176) "><g id="Print" transform="scale(2.666666667)"><g id="Seal" transform="matrix(15.500188 -3.786829 0.068853 15.386327 54.018513 56.863603)"><ellipse cx="0" cy="0" rx="1" ry="1" fill="url(#palm-orange-ink)" opacity="1" /><path d="M-.07 .49Q-.56 .49 -.62 -.06Q-.13 -.08 -.07 .49M-.04 .18Q-.13 -.43 .61 -.55Q.59 .13 -.04 .18Z" fill="#fffefc" opacity="1" /><path d="M-.09 .61Q-.07 .01 .28 -.21" fill="none" stroke="#fffefc" stroke-width="0.105" stroke-linecap="round" stroke-linejoin="round" opacity="1" /></g></g></g></svg>

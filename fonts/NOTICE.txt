@@ -1,0 +1,32 @@
+Pivot · FiiO M3K / Outfit edition
+The seven Pivot RB12 files below are modified bitmap fonts distributed
+under the SIL Open Font License 1.1. This notice concerns fonts only.
+Outfit 1.100
+Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)
+https://github.com/google/fonts/tree/main/ofl/outfit
+License included in Outfit-OFL.txt
+
+Source Han Sans SC 2.005
+Copyright 2014-2025 Adobe (http://www.adobe.com/), with Reserved Font
+Name 'Source'. Source is a trademark of Adobe in the United States
+and/or other countries.
+https://github.com/adobe-fonts/source-han-sans/tree/release/OTF/SimplifiedChinese
+License included in HanSans-OFL.txt
+
+Pivot converts Latin glyphs from Outfit, uses its native tabular digits,
+and maps the remaining supported characters to Adobe's SC glyphs in the
+five multilingual fonts. It adjusts metrics, hint spacing and fallback
+characters, rasterizes to 4-bit antialiasing and subsets two numeric fonts.
+No original OpenType files are included.
+英文和数字取自 Outfit。11–19 像素的五套字库搭配思源黑体简体中文版；
+26、46 像素用于秒表、音量和时钟，仅含需要的数字、符号及单位。字库在
+基本多文种平面内按支持范围显示，缺字可能显示问号。以下为各字号的
+英文字重与字符映射数。
+
+11-Pivot-Hint.fnt   wght 450   42346 mappings
+12-Pivot-Sans.fnt   wght 400   42346 mappings
+14-Pivot-Menu.fnt   wght 400   42346 mappings
+15-Pivot-Bold.fnt   wght 650   42346 mappings
+19-Pivot-Sans.fnt   wght 400   42346 mappings
+26-Pivot-Digits.fnt   wght 500   20 mappings
+46-Pivot-Sans.fnt   wght 400   19 mappings

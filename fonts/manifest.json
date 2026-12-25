@@ -1,0 +1,134 @@
+{
+  "inputs": [
+    {
+      "file": "SourceHanSansSC-Regular.otf",
+      "version": "2.005",
+      "url": "https://raw.githubusercontent.com/adobe-fonts/source-han-sans/2.005R/OTF/SimplifiedChinese/SourceHanSansSC-Regular.otf",
+      "sha256": "f1d8611151880c6c336aabeac4640ef434fa13cbfbf1ffe82d0a71b2a5637256"
+    },
+    {
+      "file": "SourceHanSansSC-Bold.otf",
+      "version": "2.005",
+      "url": "https://raw.githubusercontent.com/adobe-fonts/source-han-sans/2.005R/OTF/SimplifiedChinese/SourceHanSansSC-Bold.otf",
+      "sha256": "df2b90f5bcc6d01dfc964cec5f6d535d6b6aebd26ed7fd79a9c1b3f2112fcb6b"
+    },
+    {
+      "file": "Outfit[wght].ttf",
+      "version": "1.100",
+      "url": "https://raw.githubusercontent.com/googlefonts/Outfit-Fonts/902773808eb372f70fb34e8946dd1ffe604efc79/fonts/variable/Outfit%5Bwght%5D.ttf",
+      "sha256": "fc7287273e66929776e2ba54f144fe699080bec29f61bf649d70d871468aeade"
+    }
+  ],
+  "outputs": [
+    {
+      "font": "11-Pivot-Hint.fnt",
+      "source_weight": 450,
+      "height": 16,
+      "ascent": 13,
+      "latin": 314,
+      "total": 42346,
+      "numeric_advance": 7,
+      "metrics": {
+        "滑动音量": 48,
+        "侧键暂停": 48
+      },
+      "sha256": "812baa48096a468eb01a553eb44e3ec4db9b9e391f31d23f02c4499458d09155",
+      "bytes": 4101223
+    },
+    {
+      "font": "12-Pivot-Sans.fnt",
+      "source_weight": 400,
+      "height": 16,
+      "ascent": 13,
+      "latin": 314,
+      "total": 42346,
+      "numeric_advance": 7,
+      "metrics": {
+        "100%": 30,
+        "Pivot": 28,
+        "-100.5 dB": 54,
+        "23:59": 31,
+        "滑动选择": 48
+      },
+      "sha256": "b9b5e40fcf4093450564a07f928026bb5d05ee4e6cc1e3e3ca2b7a4ed6462dd7",
+      "bytes": 4179639
+    },
+    {
+      "font": "14-Pivot-Menu.fnt",
+      "source_weight": 400,
+      "height": 27,
+      "ascent": 19,
+      "latin": 314,
+      "total": 42346,
+      "numeric_advance": 8,
+      "metrics": {
+        "Pivot  1.1.0": 68,
+        "中文、 English、 123": 129,
+        "240 × 320": 62
+      },
+      "sha256": "d89730fe078557d9305632c53618a5dc95f20955e13c0fc08d478e6504543406",
+      "bytes": 7909015
+    },
+    {
+      "font": "15-Pivot-Bold.fnt",
+      "source_weight": 650,
+      "height": 20,
+      "ascent": 16,
+      "latin": 314,
+      "total": 42346,
+      "numeric_advance": 9,
+      "metrics": {
+        "01 Paper Moon": 111,
+        "确认应用": 59
+      },
+      "sha256": "38964bc120d6e33b880a26f5884bb60a4120f40375aa24617530585b550165c0",
+      "bytes": 6378191
+    },
+    {
+      "font": "19-Pivot-Sans.fnt",
+      "source_weight": 400,
+      "height": 24,
+      "ascent": 19,
+      "latin": 314,
+      "total": 42346,
+      "numeric_advance": 11,
+      "metrics": {
+        "FiiO M3K": 78,
+        "Pivot Coral": 96,
+        "音乐资料库": 93
+      },
+      "sha256": "acfbaea96f476c6b49132ff0acabbb95f2dd121ce81af167ee2614eaae6339b7",
+      "bytes": 9296367
+    },
+    {
+      "font": "26-Pivot-Digits.fnt",
+      "source_weight": 500,
+      "height": 26,
+      "ascent": 21,
+      "latin": 20,
+      "total": 20,
+      "numeric_advance": 15,
+      "metrics": {
+        "59:59.99": 106,
+        "-100.5 dB": 118
+      },
+      "sha256": "98461520e54739b8c3d260d3e294f17e94be9aeb4973afd2f1cf3cfbba4e3b3f",
+      "bytes": 3781
+    },
+    {
+      "font": "46-Pivot-Sans.fnt",
+      "source_weight": 400,
+      "height": 47,
+      "ascent": 41,
+      "latin": 19,
+      "total": 19,
+      "numeric_advance": 27,
+      "metrics": {
+        "23": 54,
+        "59": 54
+      },
+      "sha256": "471c15646724eec1c2e44fae782ca313916ca770c3aa616a9ef63d2073d1ef2c",
+      "bytes": 11099
+    }
+  ]
+}

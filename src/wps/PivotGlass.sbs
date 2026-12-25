@@ -1,0 +1,38 @@
+# FiiO M3K 240x320 | Pivot | live Rockbox views
+%wd
+%X(menu-bg.bmp)
+%Fl(2,12-Pivot-Sans.fnt)
+%Fl(3,19-Pivot-Sans.fnt)
+%Fl(7,11-Pivot-Hint.fnt)
+%xl(B,battery.bmp,0,0,13)
+%xl(F,menu-focus.bmp,0,0)
+%xl(U,menu-row.bmp,0,0)
+%Vi(-,19,75,202,210,1)
+%Lb(r,202,35)
+%xl(H,leaf.bmp,0,0)
+%xl(J,coral.bmp,0,0)
+%V(0,0,240,320,-)%VB
+%?if(%St(wps), =, PivotCoral)<%xd(J)|%xd(H)>
+%V(0,0,240,320,-)
+%V(8,3,58,17,2)%Vf(ffffff)
+Pivot
+%V(78,3,84,17,2)%Vf(ffffff)
+%ac%?cc<%cH:%cM|--:-->
+%V(169,3,38,17,2)%Vf(ffffff)
+%ar%?bl<--|%bl%%>
+%V(211,6,22,10,-)
+%?bc<%xd(Bm)|%?bl<%xd(Ba)|%xd(Bb)|%xd(Bc)|%xd(Bd)|%xd(Be)|%xd(Bf)|%xd(Bg)|%xd(Bh)|%xd(Bi)|%xd(Bj)|%xd(Bk)|%xd(Bl)>>
+%V(24,39,192,25,3)%Vf(f4f6ee)
+%s%?if(%cs, =, 1)<主菜单|%?Lt<%Lt|菜单>>
+%V(2,300,76,17,7)%Vf(eaf0de)
+%ac滑动选择
+%V(82,300,76,17,7)%Vf(eaf0de)
+%ac确认打开
+%V(162,300,76,17,7)%Vf(eaf0de)
+%ac返回上级
+%V(224,75,2,207,-)%Vf(cadbd0)
+%?LB<%LB(0,0,2,207,-,noborder)|>
+%Vl(r,0,0,202,33,-)
+%?Lc<%xd(F)|%xd(U)>
+%Vl(r,11,3,180,27,1)
+%?Lc<%Vg(e5eacf,a7c49e,213b2c)|%Vg(36513e,2b4335,f1f5ee)>%Vs(gradient,1)%s%LT
