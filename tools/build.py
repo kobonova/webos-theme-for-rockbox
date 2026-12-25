@@ -10,11 +10,11 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
-
+from progress import progress_images
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "dist"
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 NAME = "Pivot-M3K-" + VERSION
 
 
@@ -33,7 +33,7 @@ def checksum(files):
 
 def package(label, payload):
     # No media, local index, bookmarks, configuration overrides or firmware.
-    allowed = (r"\.rockbox/(?:themes/Pivot (?:Leaf|Coral)\.cfg|fonts/\d+-Pivot-[\w-]+\.fnt|"
+    allowed = (r"\.rockbox/(?:themes/Pivot (?:Leaf|Coral)(?: EN)?\.cfg|fonts/\d+-Pivot-[\w-]+\.fnt|"
                r"rocks/apps/Pivot\.lua|wps/Pivot(?:Leaf\.wps|Coral\.wps|Glass\.sbs)|"
                r"wps/Pivot(?:Glass|Leaf|Coral)/[\w-]+\.bmp|Pivot/(?:v2/(?:c/)?)?[\w-]+\.bmp)")
     for name, data in payload.items():
@@ -45,7 +45,7 @@ def package(label, payload):
                 check(".rockbox/fonts/" + font in payload, font)
         if name.endswith(".cfg"):
             for path in re.findall(r": /(.+)", data.decode()):
-                check(path in payload, path)
+                check(path in payload or path == ".rockbox/langs/english.lng", path)
     files = dict(payload)
     files["Pivot-Docs/FILES.sha256"] = checksum(payload)
     for n in ("NOTICE.txt", "HanSans-OFL.txt", "Outfit-OFL.txt"):
@@ -83,7 +83,11 @@ def build():
         subprocess.run(["node", str(ROOT / "tools/render.cjs")], cwd=tmp, check=True)
         device = {".rockbox/" + f.relative_to(stage).as_posix(): f.read_bytes()
                   for f in stage.rglob("*.bmp")}
-    for n in ("themes/Pivot Leaf.cfg", "themes/Pivot Coral.cfg", "wps/PivotLeaf.wps",
+    for style in ("Leaf", "Coral"):
+        for n, b in progress_images().items():
+            device[".rockbox/wps/Pivot" + style + "/" + n] = bytes(b)
+    for n in ("themes/Pivot Leaf.cfg", "themes/Pivot Coral.cfg",
+              "themes/Pivot Leaf EN.cfg", "themes/Pivot Coral EN.cfg", "wps/PivotLeaf.wps",
               "wps/PivotCoral.wps", "wps/PivotGlass.sbs", "rocks/apps/Pivot.lua"):
         device[".rockbox/" + n] = (ROOT / "src" / n).read_bytes()
     fonts = {".rockbox/fonts/" + f.name: f.read_bytes() for f in (ROOT/"fonts/bin").glob("*.fnt")}

@@ -55,7 +55,7 @@ def layout(kind):
         source(".rockbox/wps/PivotGlass.sbs", "src/wps/PivotGlass.sbs")
         images("wps/PivotGlass", "battery coral leaf menu-bg menu-focus menu-row")
         for style in ("Leaf", "Coral"):
-            for file in (f"themes/Pivot {style}.cfg", f"wps/Pivot{style}.wps"):
+            for file in (f"themes/Pivot {style}.cfg", f"themes/Pivot {style} EN.cfg", f"wps/Pivot{style}.wps"):
                 source(".rockbox/" + file, "src/" + file)
             images("wps/Pivot" + style, "battery coral cover-corners leaf no-cover "
                    "progress-end progress-track progress transport wps-bg")
@@ -65,7 +65,8 @@ def layout(kind):
             source("Pivot-Docs/" + file, "docs/" + file)
         source("Pivot-Docs/pivot_index.py", "tools/pivot_index.py")
         source(".rockbox/rocks/apps/Pivot.lua", "src/rocks/apps/Pivot.lua")
-        images("Pivot", "books0 books1 books2 paper nocover")
+        images("Pivot", "focus nocover")
+        images("Pivot/v2", "books0 books1 books2 paper")
         for folder in ("Pivot/v2", "Pivot/v2/c"):
             images(folder, "about bar battery brightness dialogfocus display eq fader files "
                    "glance glanceplay glassfocus knob language library lit menu off on plugins "
@@ -83,9 +84,14 @@ def check_bitmap(name, data):
           and 0 < w <= 240 and 0 < h <= 320 and size == len(data) == start + h * stride, name)
     if (w, h) != (240, 320):
         return 0
-    # The 1.1 artwork fills the entire rectangular LCD.
-    corners = [start + y * stride + x * 3 for x in (0, w - 1) for y in (0, h - 1)]
-    check(any(data[pos:pos + 3] != bytes(3) for pos in corners), f"Missing square corners in {name}")
+    # Leave one pixel for antialiasing along the R34 arc.
+    for y in range(34):
+        for x in range(34):
+            if (33.5 - y) ** 2 + (33.5 - x) ** 2 > 35 ** 2:
+                for row in (y, h - y - 1):
+                    for col in (x, w - x - 1):
+                        pos = start + row * stride + col * 3
+                        check(data[pos:pos + 3] == bytes(3), f"Lit corner in {name}")
     return 1
 
 

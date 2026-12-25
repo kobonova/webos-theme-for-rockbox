@@ -1,4 +1,4 @@
-# Install Pivot 1.1 on the FiiO M3K
+# Install Pivot 1.2 on the FiiO M3K
 
 For a **FiiO M3K running Rockbox at 240 × 320**. The stock player cannot load these files. This package contains no firmware or bootloader.
 
@@ -13,17 +13,17 @@ For a **FiiO M3K running Rockbox at 240 × 320**. The stock player cannot load t
 3. Look for `/.rockbox/themes/Pivot Leaf.cfg` and `Pivot Coral.cfg` on the card. Eject safely. Select one under **Settings → Theme Settings → Browse Theme Files**. Menu labels vary by build. For Fonts alone, check `/.rockbox/fonts/`, restart and select the desired font.
 4. For Full, open **Plugins → Applications → Pivot** after selecting a theme. This requires Rockbox's own `/.rockbox/rocks/viewers/lua.rock` and matching Lua modules. Startup, hotkeys, language and shortcuts stay as configured. Launch from Applications. Setting just the startup plugin can break navigation back from playback.
 
-## Updating Pivot
+**English setup**  Choose **Pivot Leaf EN** or **Pivot Coral EN** to switch both the theme and Rockbox to English, including **Plugins → Applications**. These presets use the existing `/.rockbox/langs/english.lng`. If the file is missing, select English manually in Rockbox. The two presets without EN keep your current system language. Switching back to them does not reset your language.
 
-Exit Pivot and back up bookmarks and the local library index. Merge the new Full package into the existing installation for a complete update. Theme alone updates native skins and fonts, leaving the Lua launcher unchanged. Eject safely, reselect a theme in Rockbox and reopen Pivot.
+**Language**  In Rockbox, open Settings → General Settings → Language. Select English or Simplified Chinese, then reopen Pivot. Chinese language packs use Simplified Chinese for Pivot labels. Other languages use English. Track names and book text stay in their original language.
 
 ## Controls
 
 - Slide or use left and right to select. Tap the center to confirm and the upper right to go back. On Home, the upper left opens shortcuts and the upper right previews the clock. To exit, scroll to **设置 → 系统 → 系统主菜单** (Settings → System → System menu).
-- The theme screen in Pivot is a preview. Apply Leaf or Coral in Rockbox and reopen Pivot. Brightness and EQ previews are temporary. The launcher labels are in Simplified Chinese.
+- The theme screen in Pivot is a preview. Apply Leaf or Coral in Rockbox and reopen Pivot. Brightness and EQ previews are temporary.
 - Place your music in `MUSIC` at the root of the card. Use **音乐 → 文件浏览** (Music → Files). Album and artist groups are optional. See Pivot-Docs/INDEX.en.md. Rockbox handles playback and cover art. A record graphic appears if the cover is missing.
-- Put UTF-8 `.txt` files in `Books` at the root. Slide to turn pages. Tap the center to save a bookmark.
+- Put UTF-8 `.txt` files in `Books` at the root. Slide to turn pages. Tap the center for bookmarks, confirm to save, then resume reading or go back to the shelf.
 - Missing Home? Check for the Full ZIP, `/.rockbox/rocks/apps/Pivot.lua` and `/.rockbox/Pivot/v2/`. Avoid double nesting. If Chinese glyphs are missing, check all seven fonts and reload the theme. The Rockbox language is a separate setting.
 - To uninstall, switch back to your original theme and font. Use Pivot-Docs/FILES.sha256 to identify added paths. Restore any previously existing files from backup. Keep your music, books and bookmarks. Never remove the whole .rockbox folder.
 
-Tested in the M3K simulator. This release has not been verified on hardware. Native dialogs, USB screens and other plugins can use different layouts.
+Tested in the M3K simulator. This release has not been verified on hardware. Black pixels simulate rounded corners while the LCD backlight remains active. Native dialogs, USB screens and other plugins can use different layouts.

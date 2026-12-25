@@ -1,4 +1,4 @@
-# FiiO M3K 240x320 | Pivot | live Rockbox views
+# FiiO M3K 240x320 | Pivot 1.2 | live Rockbox views
 %wd
 %X(wps-bg.bmp)
 %Fl(2,12-Pivot-Sans.fnt)
@@ -16,17 +16,18 @@
 %V(0,0,240,320,-)%VB
 %?if(%St(wps), =, PivotCoral)<%xd(J)|%xd(H)>
 %V(0,0,240,320,-)
-%V(8,3,58,17,2)%Vf(ffffff)
+%dr(87,294,1,9,5d6f74)%dr(153,294,1,9,5d6f74)
+%V(24,13,52,17,2)%Vf(ffffff)
 Pivot
-%V(78,3,84,17,2)%Vf(ffffff)
+%V(88,13,64,17,2)%Vf(ffffff)
 %ac%?cc<%cH:%cM|--:-->
-%V(169,3,38,17,2)%Vf(ffffff)
+%V(154,13,36,17,2)%Vf(ffffff)
 %ar%?bl<--|%bl%%>
-%V(211,6,22,10,-)
+%V(194,16,22,10,-)
 %?bc<%xd(Bm)|%?bl<%xd(Ba)|%xd(Bb)|%xd(Bc)|%xd(Bd)|%xd(Be)|%xd(Bf)|%xd(Bg)|%xd(Bh)|%xd(Bi)|%xd(Bj)|%xd(Bk)|%xd(Bl)>>
-%V(23,40,135,25,3)%Vf(f6f9f6)
-%?mp<已停止|正在播放|已暂停|定位中|定位中>
-%V(160,45,57,17,2)%Vf(cbd9cc)
+%V(24,40,134,25,3)%Vf(f6f9f6)
+%?or(%if(%St(lang), =, chinese-simp),%if(%St(lang), =, chinese-trad))<%?mp<已停止|正在播放|已暂停|定位中|定位中>|%?mp<Stopped|Now Playing|Paused|Seeking|Seeking>>
+%V(160,44,56,17,2)%Vf(cbd9cc)
 %ar%?mv(1.6)<%pv dB|%fc>
 %V(53,73,134,134,-)
 %Cl(1,1,132,132,c,c)
@@ -91,15 +92,15 @@ Pivot
 %?mp<%xd(Pb)|%xd(Pa)|%xd(Pb)|%xd(Pa)|%xd(Pa)>
 %V(43,214,154,22,5)%Vf(ffffff)
 %ac%s%?if(%fc, =, WAV)<%fn|%?it<%it|%fn>>
-%V(22,237,196,17,2)%Vf(c8d9cf)
+%V(24,237,192,17,2)%Vf(c8d9cf)
 %ac%s%?if(%fc, =, WAV)<%d(1)|%?ia<%ia%?id< · %id|>|%?id<%id|%d(1)>>>
-%V(23,263,194,6,-)
-%?if(%pc, >, 0)<%pb(0,0,194,6,progress.bmp,slider,R)|%xd(T)>
-%V(23,271,194,17,2)%Vf(dbe8d0)
+%V(23,257,194,10,-)
+%?if(%pc, >, 0)<%pb(0,0,194,10,progress.bmp,backdrop,T,slider,R)|%xd(T)>
+%V(24,267,192,16,2)%Vf(dbe8d0)
 %al%?if(%pc, <, 600)<0|>%pc%ar%?if(%pt, <, 600)<0|>%pt
-%V(2,300,76,17,7)%Vf(eaf0de)
-%ac滑动音量
-%V(82,300,76,17,7)%Vf(eaf0de)
-%ac确认队列
-%V(162,300,76,17,7)%Vf(eaf0de)
-%ac侧键%?mp<播放|暂停|继续|暂停|暂停>
+%V(24,290,60,17,7)%Vf(eaf0de)
+%ac%?or(%if(%St(lang), =, chinese-simp),%if(%St(lang), =, chinese-trad))<滑动音量|Volume>
+%V(90,290,60,17,7)%Vf(eaf0de)
+%ac%?or(%if(%St(lang), =, chinese-simp),%if(%St(lang), =, chinese-trad))<队列|Queue>
+%V(156,290,60,17,7)%Vf(eaf0de)
+%ac%?or(%if(%St(lang), =, chinese-simp),%if(%St(lang), =, chinese-trad))<侧键%?mp<播放|暂停|继续|暂停|暂停>|%?mp<Play|Pause|Resume|Pause|Pause>>

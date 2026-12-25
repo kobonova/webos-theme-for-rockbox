@@ -6,11 +6,24 @@ require("rb_defines")
 require("buttons")
 require("strftime")
 local B,DIR = rb.buttons,"/.rockbox/Pivot/"
+local UI={}
+function UI.setting(key,default)
+    local ok,value=pcall(function()
+        require("settings")
+        require("rbsettings")
+        return rb.settings.read("global_settings",rb.system.global_settings[key],"system")
+    end)
+    if ok and value~=nil then return value end
+    return default
+end
+-- Resolve interface labels only. Never translate filenames, book text or tags.
+UI.zh=tostring(UI.setting("lang_file","")):lower():find("chinese",1,true)~=nil
+function UI.L(c,e) if UI.zh then return c else return e end end
 local function font(s)
     local id = rb.font_load("/.rockbox/fonts/"..s..".fnt")
     return id >= 0 and id or rb.FONT_UI
 end
-local UI={num=font("26-Pivot-Digits")}
+UI.num=font("26-Pivot-Digits")
 local big=font("46-Pivot-Sans")
 local small,body,bold,title = font("12-Pivot-Sans"),font("14-Pivot-Menu"),font("15-Pivot-Bold"),font("19-Pivot-Sans")
 local function cleanup()
@@ -66,26 +79,55 @@ local function bg(key)
     end
     if backdrop then paint(backdrop,0,0,240,320) else box(0,0,240,320,ink) end
 end
-local function bar()
-    local power=rb.battery_level()
-    local clock=os.date("%H:%M")
-    label("Pivot",8,11,68,small)
-    middle(clock,11,76,small)
-    label(power<0 and "--" or power.."%",206,11,50,small,white,"r")
-    rb.lcd_set_foreground(white)
-    rb.lcd_drawrect(211,7,17,9)
-    box(228,9,2,5,white)
-    if power>0 then box(213,9,(13*power+50)/100,5,power<15 and rgb(247,147,83) or leaf) end
-end
-local function hint(l,c,r)
-    label(l,40,308,74,small,white,"m")
-    box(80,303,1,10,dim)
-    middle(c,308,74,small,white)
-    box(160,303,1,10,dim)
-    label(r,200,308,74,small,white,"m")
-end
+-- R34 / R27. Keep all status and action text inside the black bezel.
 local books,book,pg
 local state,pos,stack="home",1,{}
+local function bar()
+    local paper=state=="reader" or state=="bookmark" or state=="saved"
+    local pen=paper and brown or white
+    local power=rb.battery_level()
+    label("Pivot",24,21,60,small,pen)
+    middle(os.date("%H:%M"),21,62,small,pen)
+    label(power<0 and "--" or power.."%",191,21,39,small,pen,"r")
+    rb.lcd_set_foreground(pen)
+    rb.lcd_drawrect(196,17,18,9)
+    box(214,19,2,5,pen)
+    if power>0 then
+        local width=math.min(14,math.max(1,(14*power+50)/100))
+        box(198,19,width,5,power<15 and rgb(229,102,51) or (paper and rgb(129,102,33) or leaf))
+    end
+end
+local volumeText,volumeExpiry
+if UI.zh then UI.verb={["确认打开"]="确认",["播放界面"]="播放页",["返回上级"]="返回",["确认播放"]="播放",["确认阅读"]="阅读",["确认书签"]="书签",["返回书架"]="回书架",["返回曲库"]="回曲库",["确认曲目"]="看曲目",["确认完成"]="完成",["确认开启"]="开启",["确认关闭"]="关闭",["确认开始"]="开始",["确认继续"]="继续",["确认暂停"]="暂停",["确认预览"]="预览",["确认应用"]="应用",["取消返回"]="取消",["确认秒表"]="秒表",["确认返回"]="返回",["确认取消"]="取消",["确认关机"]="关机",["确认试听"]="试听",["返回设置"]="回设置",["返回声音"]="回声音",["确认保存"]="保存",["返回主屏"]="回首页"} else UI.verb={} end
+local function hint(l,c,r)
+    local paper=state=="reader" or state=="bookmark" or state=="saved"
+    local pen=paper and brown or rgb(238,244,231)
+    if volumeText and state~="volume" then middle(volumeText,298,180,small,pen) return end
+    local t={}
+    for _,s in ipairs({l,c,r}) do
+        if s and s~="" then t[#t+1]=UI.verb[s] or s end
+    end
+    if #t==0 then return end
+    local slot=198/#t
+    for i,s in ipairs(t) do
+        local start=21+(i-1)*slot
+        if i>1 then box(start,294,1,9,paper and rgb(191,164,88) or rgb(108,132,120)) end
+        local center=start+slot/2
+        local w=rb.font_getstringsize(s,small)
+        local j,x=1,center-(w+#s/3-1)/2
+        if not UI.zh or w+#s/3>slot-6 then label(s,center,298,slot-5,small,pen,"m")
+        else
+            while j<=#s do
+                local after=j+glyph(s,j)
+                local ch=s:sub(j,after-1)
+                label(ch,x,298,25,small,pen)
+                x=x+rb.font_getstringsize(ch,small)+1
+                j=after
+            end
+        end
+    end
+end
+
 local function enter(k,p)
     if UI.before then UI.before(k) end
     stack[#stack+1]={state,pos}
@@ -105,7 +147,7 @@ local function now()
     return rb.audio("status")
 end
 local function header(s,idx,n)
-    label(s,24,53,137,title)
+    label(s,24,53,120,title)
     if idx and n then label(idx.." / "..n,214,53,74,small,mist,"r") end
 end
 local function rows(items,top,step,count)
@@ -130,16 +172,15 @@ end
 local function native() leave(rb.PLUGIN_GOTO_ROOT) end
 local function wps()
     if now()==0 and rb.playlist("amount")==0 then
-        UI.fn.explain("正在播放","暂无播放","从音乐进入文件浏览","选择一首歌开始播放")
+        UI.fn.explain(UI.L("正在播放","Now Playing"),UI.L("暂无播放","Nothing playing"),UI.L("从音乐进入文件浏览","Open Music, then Files"),UI.L("选择一首歌开始播放","Choose a track to play"))
     else leave(rb.PLUGIN_GOTO_WPS) end
 end
 local function wrap(i,n) return n>0 and (((i-1)%n+n)%n)+1 or 1 end
 local function tip(s) rb.splash(85,s) end
-local volumeText,volumeExpiry
 local function volume(d)
     rb.adjust_volume(d)
     local v=rb.sound("current",0)
-    volumeText=string.format("音量  %s%d.%d dB",v<0 and "-" or "",math.abs(v)/10,math.abs(v)%10)
+    volumeText=string.format(UI.L("音量  %s%d.%d dB","Volume  %s%d.%d dB"),v<0 and "-" or "",math.abs(v)/10,math.abs(v)%10)
     volumeExpiry=rb.current_tick()+100
 end
 
@@ -152,7 +193,7 @@ local function catalog(key)
     if f then
         for line in f:lines() do
             local t,a,n,k=line:match("^(.-)\t(.-)\t(%d+)\t(%d+)")
-            if t then result[#result+1]={t,n.." 首",a,k} end
+            if t then result[#result+1]={t,n..UI.L(" 首",n=="1" and " track" or " tracks"),a,k} end
         end
         f:close()
     end
@@ -171,16 +212,16 @@ function UI.index()
     local function add(caption,value,route)
         UI.library[#UI.library+1]={caption,value or "",route}
     end
-    if #albums>0 then add("专辑",tostring(#albums),"albums") end
-    if #artists>0 then add("艺术家",tostring(#artists),"artists") end
-    if UI.total>0 then add("全部曲目",tostring(UI.total),"all") end
-    add("文件浏览",nil,"musicdir")
+    if #albums>0 then add(UI.L("专辑","Albums"),tostring(#albums),"albums") end
+    if #artists>0 then add(UI.L("艺术家","Artists"),tostring(#artists),"artists") end
+    if UI.total>0 then add(UI.L("全部曲目","All tracks"),tostring(UI.total),"all") end
+    add(UI.L("文件浏览","Files"),nil,"musicdir")
     if #UI.library==1 then
-        if rb.dir_exists("/MUSIC") then add("存储卡根目录",nil,"rootdir") end
-        add("如何导入音乐",nil,"import")
+        if rb.dir_exists("/MUSIC") then add(UI.L("存储卡根目录","SD card"),nil,"rootdir") end
+        add(UI.L("如何导入音乐","Add music"),nil,"import")
     end
-    add("正在播放",nil,"playing")
-    if #UI.library<5 then add("回到主屏",nil,"home") end
+    add(UI.L("正在播放","Now Playing"),nil,"playing")
+    if #UI.library<5 then add(UI.L("回到主屏","Home"),nil,"home") end
 end
 local function library()
     UI.index()
@@ -188,7 +229,7 @@ local function library()
 end
 local function tracklist(name,t)
     local f=io.open(lists..name..".txt","r")
-    if not f then tip("曲目索引缺失，请用文件浏览") return end
+    if not f then tip(UI.L("曲目索引缺失，请用文件浏览","No index. Open Files.")) return end
     tracks={}
     setname,heading=name,t
     for v in f:lines() do
@@ -197,7 +238,7 @@ local function tracklist(name,t)
         tracks[index]={prefix and tonumber(prefix)==index and v or string.format("%02d  %s",index,v)}
     end
     f:close()
-    if #tracks>0 then enter("tracks") else tip("暂无曲目") end
+    if #tracks>0 then enter("tracks") else tip(UI.L("暂无曲目","No tracks")) end
 end
 local function playtrack()
     local file=setname..'.m3u8'
@@ -211,10 +252,10 @@ local function playtrack()
         end
         h:close()
     end
-    if not exists then tip("未找到曲目，请检查存储卡") return end
+    if not exists then tip(UI.L("未找到曲目，请检查存储卡","Track missing. Check card.")) return end
     if now()~=0 then rb.audio("stop") end
     if rb.playlist("create",lists:sub(1,-2),file)<0 or rb.playlist("amount")<pos then
-        tip("无法读取播放列表") return
+        tip(UI.L("无法读取播放列表","Cannot read playlist")) return
     end
     rb.playlist("start",pos-1,0,0)
     wps()
@@ -232,15 +273,25 @@ local function art(key)
 end
 local function album()
     UI.fn.scene("win")
-    header("专辑",pos,#albums)
+    header(UI.L("专辑","Albums"),pos,#albums)
     local a=albums[pos]
     local prev=art(albums[wrap(pos-1,#albums)][4])
     local cur=art(a[4])
     local following=art(albums[wrap(pos+1,#albums)][4])
-    if #albums>1 and prev then rb.lcd_bitmap_part(prev,72,11,116,8,98,44,94) end
-    if #albums>1 and following then rb.lcd_bitmap_part(following,0,11,116,188,98,44,94) end
+    if #albums>1 and prev and following then
+        rb.lcd_bitmap_part(prev,72,16,116,8,103,44,84)
+        rb.lcd_bitmap_part(following,0,16,116,188,103,44,84)
+        for i=1,5 do
+            local w=44-round[i]
+            rb.lcd_bitmap_part(prev,72,10+i,116,8,97+i,w,1)
+            rb.lcd_bitmap_part(prev,72,105-i,116,8,192-i,w,1)
+            rb.lcd_bitmap_part(following,44-w,10+i,116,232-w,97+i,w,1)
+            rb.lcd_bitmap_part(following,44-w,105-i,116,232-w,192-i,w,1)
+        end
+    end
     local edge=rgb(187,199,185)
-    box(62,90,118,111,rgb(41,56,60))
+    box(62,90,118,105,rgb(41,56,60))
+    for i=1,5 do box(62+round[i],201-i,118-2*round[i],1,rgb(41,56,60)) end
     box(61,85,118,110,edge)
     if cur then rb.lcd_bitmap_part(cur,0,5,116,62,87,116,106) end
     for i=1,5 do
@@ -257,7 +308,7 @@ local function album()
     middle(a[3].."  ·  "..a[2],250,196,small,mist)
     box(51,273,138,2,dim)
     box(51+((pos-1)*126)/math.max(1,#albums-1),272,12,4,leaf)
-    hint("滑动切换","确认曲目","返回曲库")
+    hint(UI.L("滑动切换","Browse"),UI.L("确认曲目","Tracks"),UI.L("返回曲库","Library"))
 end
 local function toggle()
     local a=now()
@@ -270,127 +321,217 @@ local bookDir="/Books/"
 local function scan()
     books={}
     if rb.dir_exists("/Books") then
+        local stored={}
+        local record=rb.file_exists(DIR.."marks.txt") and io.open(DIR.."marks.txt","r")
+        if record then
+            for v in record:lines() do
+                local id,m=v:match("^(.-)\t(%d+)$")
+                if id then stored[id]=tonumber(m) end
+            end
+            record:close()
+        end
         for name,isdir,detail in luadir.dir("/Books",true) do
             if not isdir and name:sub(1,1)~="." and name:sub(-4):lower()==".txt" then
                 local rec={name:sub(1,-5),name,detail.size,0}
-                local record=rb.file_exists(DIR.."marks.txt") and io.open(DIR.."marks.txt","r")
-                if record then
-                    for v in record:lines() do
-                        local id,m=v:match("^(.-)\t(%d+)$")
-                        if name==id and tonumber(m)<rec[3] then rec[4]=tonumber(m) end
-                    end
-                    record:close()
-                end
+                local m=stored[name]
+                if m and m<rec[3] then rec[4]=m end
                 books[#books+1]=rec
             end
         end
-        local manuals={["主屏指南.txt"]=true,["阅读手册.txt"]=true}
-        table.sort(books,function(a,b)
-            if manuals[a[2]]~=manuals[b[2]] then return not manuals[a[2]] end
-            return a[1]<b[1]
-        end)
+        table.sort(books,function(a,b) return a[1]<b[1] end)
     end
     if #books==0 then
-        UI.fn.explain("我的书架","书架还是空的","请在卡根目录创建 Books","放入 UTF-8 的 TXT 文本","再打开书架即可阅读")
+        UI.fn.explain(UI.L("我的书架","Bookshelf"),UI.L("书架还是空的","No books yet"),UI.L("请在卡根目录创建 Books","Create /Books on the card"),UI.L("放入 UTF-8 的 TXT 文本","Add UTF-8 text files"),UI.L("再打开书架即可阅读","Reopen Books"))
     else enter('shelf') end
 end
 local function mark()
     local tmp=DIR.."marks.txt.new"
     local h=io.open(tmp,"w")
-    if not h then tip("书签保存失败") return end
+    if not h then tip(UI.L("书签保存失败","Bookmark not saved")) return end
     local ok=true
     for _,b in ipairs(books) do
         local offset=b==book and pg.offset or b[4]
         if not h:write(b[2].."\t"..offset.."\n") then ok=false break end
     end
     if not h:close() or not ok or not os.rename(tmp,DIR.."marks.txt") then
-        tip("书签保存失败") return
+        tip(UI.L("书签保存失败","Bookmark not saved")) return
     end
     book[4]=pg.offset
-    tip("已保存当前页")
+    return true
 end
 
-local function progress(a,b) return (a>=b and 100 or math.min(99,a/math.max(1,(b+99)/100))).."%" end
+local function progress(a,b)
+    if b<=0 then return "0%" end
+    if a>=b then return "100%" end
+    -- The Rockbox VM uses integer arithmetic. Avoid overflow on large books.
+    return (b<=21474836 and a*100/b or math.min(99,a/(b/100))).."%"
+end
+
+function UI.booktext(b,offset,count)
+    local f=io.open(bookDir..b[2],"r")
+    if not f then return end
+    local ok,s=pcall(function()
+        if f:seek("set",offset)~=offset then return end
+        return f:read(count)
+    end)
+    f:close()
+    if not ok or not s then return end
+    -- A backwards read can start or end inside a UTF-8 character.
+    local first=offset==0 and s:sub(1,3)=="\239\187\191" and 4 or 1
+    while first<=#s and s:byte(first)>=128 and s:byte(first)<192 do first=first+1 end
+    local last=#s
+    while last>0 and s:byte(last)>=128 and s:byte(last)<192 do last=last-1 end
+    if last>0 and last+glyph(s,last)-1>#s then s=s:sub(1,last-1) end
+    return s,first
+end
+
+-- Prefer a word boundary in Latin text. Leave UTF-8 and byte offsets intact.
+function UI.wrapword(s,first,k)
+    if not s:sub(k,k):match("[%w]") then return k end
+    local at=k
+    while at>first and s:sub(at-1,at-1):match("[%w'-]") do at=at-1 end
+    return at>first and at or k
+end
+
+function UI.bookpreview(b)
+    if b[5] then return end
+    b[5],b[6]="",""
+    local s,k=UI.booktext(b,0,384)
+    if not s then b[5]=b[3]==0 and UI.L("空白文本","Empty book") or UI.L("无法读取","Cannot read") return end
+    s=s:sub(k):gsub("%c+"," "):gsub("^%s+","")
+    if s:sub(1,#b[1])==b[1] then s=s:sub(#b[1]+1):gsub("^%s+","") end
+    k=1
+    rb.lcd_setfont(small)
+    for i=5,6 do
+        while s:sub(k,k)==" " do k=k+1 end
+        local first,w=k,0
+        while k<=#s do
+            local n=glyph(s,k)
+            w=w+rb.font_getstringsize(s:sub(k,k+n-1))
+            if w>76 then k=UI.wrapword(s,first,k) break end
+            k=k+n
+        end
+        b[i]=s:sub(first,k-1)
+    end
+    if b[5]=="" then b[5]=((b[3]-1)/1024+1).." KB" end
+end
+
 local function shelf()
     local s=pos-((pos-1)%2)
     local only=not books[s+1]
-    bg("books"..(only and 2 or pos-s))
-    label("我的书架",17,50,146,title)
-    label(#books.." 本",119,51,54,small)
+    bg("v2/books"..(only and 2 or pos-s))
+    label(UI.L("我的书架","Bookshelf"),24,53,121,title)
+    label(#books..UI.L(" 本",#books==1 and " book" or " books"),186,53,57,small,white,"r")
     for j=0,1 do
         local b=books[s+j]
         if b then
-            local x=only and 117 or 63+j*114
+            local x=only and 120 or 66+j*108
             local c=j==0 and brown or ink
-            label(b[1],x,116,89,bold,c,"m")
-            label((b[3]+1023)/1024 .." KB",x,148,84,small,c,"m")
-            label(b[4]==0 and "未读" or progress(b[4],b[3]),x,181,86,small,c,"m")
+            UI.bookpreview(b)
+            label(b[1],x,116,77,bold,c,"m")
+            label(b[5],x,140,77,small,c,"m")
+            label(b[6],x,156,77,small,c,"m")
+            label(b[4]==0 and UI.L("未读","Unread") or progress(b[4],b[3]),x,184,77,small,c,"m")
         end
     end
-    middle(books[pos][1],238,205,title)
-    middle("TXT    /    "..pos.. " / "..#books,265,200,small)
-    hint("滑动选书","确认阅读","返回上级")
+    local b=books[pos]
+    middle(b[1],239,192,title)
+    middle("TXT    /    "..(b[4]==0 and UI.L("未读","Unread") or UI.L("已读 ","Read  ")..progress(b[4],b[3])),266,190,small)
+    hint(UI.L("滑动选书","Browse"),UI.L("阅读","Read"),stack[#stack] and stack[#stack][1]=="home" and UI.L("回首页","Home") or UI.L("返回","Back"))
 end
-local function page(offset)
-    local f=io.open(bookDir..book[2],"r")
-    if not f then tip("无法读取文本") return false end
-    f:seek("set",offset)
-    local s=f:read(1536) or ""
-    f:close()
-    local k=s:sub(1,3)=="\239\187\191" and 4 or 1
-    local rows={}
-    while k<=#s and #rows<8 do
-        local line,w="",0
+
+-- With a stop offset, reflow a bounded prefix and retain only the final
+-- eight lines. This also works for old byte bookmarks with no RAM history.
+local function page(offset,stop)
+    local s,k=UI.booktext(book,offset,stop and stop-offset or 1536)
+    if not s or k>#s then tip(book[3]==0 and UI.L("空白文本","Empty book") or UI.L("无法读取文本","Cannot read book")) return false end
+    local rows,starts={},{}
+    while k<=#s and (stop or #rows<8) do
+        local first,w=k,0
         while k<=#s do
-            if s:byte(k)==10 then k=k+1 break end
-            local size=glyph(s,k)
-            local ch=s:sub(k,k+size-1)
-            if ch=="\r" then ch="" end
-            local width=rb.font_getstringsize(ch,body)
-            if w+width>201 then break end
-            line=line..ch
+            local code=s:byte(k)
+            if code==10 or code==13 then
+                k=k+1
+                if code==13 and s:byte(k)==10 then k=k+1 end
+                break
+            end
+            local n=glyph(s,k)
+            local ch=s:sub(k,k+n-1)
+            local width=rb.font_getstringsize(ch=="\t" and " " or ch,body)
+            if w+width>196 and k>first then
+                k=UI.wrapword(s,first,k)
+                while s:byte(k)==32 do k=k+1 end
+                break
+            end
             w=w+width
-            k=k+size
+            k=k+n
         end
-        rows[#rows+1]=line
+        if #rows>=8 then table.remove(rows,1) table.remove(starts,1) end
+        starts[#starts+1]=(#rows==0 and offset or offset+first-1)
+        rows[#rows+1]=s:sub(first,k-1):gsub("[\r\n]",""):gsub("%c"," "):gsub(" +$","")
     end
-    pg.lines,pg.offset,pg.next=rows,offset,offset+k-1
+    pg.lines,pg.offset,pg.next=rows,starts[1],stop or offset+k-1
     return true
 end
 local function readbook()
     book=books[pos]
     pg={stack={}}
-    if book[3]<=0 then tip("这本书是空的") elseif page(book[4]) then enter("reader") end
+    if page(book[4]) then enter("reader") end
 end
 local function turn(d)
+    local history=pg.stack
     if d>0 then
-        if pg.next>=book[3] then tip("已到末页") return end
-        local history=pg.stack
-        if #history>=256 then table.remove(history,1) end
-        history[#history+1]=pg.offset
-        page(pg.next)
-    elseif #pg.stack>0 then page(table.remove(pg.stack))
-    elseif pg.offset>0 then
-        -- A saved page might have no in-memory history. Resume from a nearby UTF-8 boundary.
-        local start=math.max(0,pg.offset-235)
-        local h=io.open(bookDir..book[2],"r")
-        if h then
-            h:seek("set",start)
-            local s=h:read(4) or ""
-            h:close()
-            local j=1
-            while j<=#s and s:byte(j)>=128 and s:byte(j)<192 do j=j+1 end
-            start=start+j-1
+        if pg.next>=book[3] then tip(UI.L("已到末页","Last page")) return end
+        local current=pg.offset
+        if page(pg.next) then
+            if #history>=256 then table.remove(history,1) end
+            history[#history+1]=current
         end
-        page(start)
-    else tip("已到首页") end
+    elseif #history>0 then
+        if page(history[#history],pg.offset) then table.remove(history) end
+    elseif pg.offset>0 then
+        page(math.max(0,pg.offset-1536),pg.offset)
+    else tip(UI.L("已到首页","First page")) end
 end
 local function paper()
-    bg("paper")
-    label(book[1],19,46,151,title,brown)
-    label(progress(pg.next,book[3]),219,48,48,small,brown,"r")
-    for i,s in ipairs(pg.lines) do label(s,19,89+(i-1)*26,203,body,brown) end
-    hint("滑动翻页","确认书签","返回书架")
+    bg("v2/paper")
+    label(book[1],22,52,150,title,brown)
+    label(progress(pg.next,book[3]),215,52,38,small,brown,"r")
+    for i,s in ipairs(pg.lines) do label(s,22,92+(i-1)*23,196,body,brown) end
+    hint(UI.L("滑动翻页","Turn page"),UI.L("书签","Bookmark"),UI.L("回书架","Shelf"))
+end
+
+-- Show a true confirmation and a separate result, keeping the reader on the stack.
+function UI.bookmodal()
+    bg("v2/paper")
+    local pct=progress(pg.next,book[3])
+    label(book[1],22,52,150,title,brown)
+    label(pct,215,52,38,small,brown,"r")
+    for i=1,math.min(2,#pg.lines) do label(pg.lines[i],22,92+(i-1)*23,196,body,brown) end
+    local saved=state=="saved"
+    local curve={13,10,8,6,5,4,3,3,2,2,1,1,1}
+    for i=0,148 do
+        local inset=curve[math.min(i,148-i)+1] or 0
+        local x=16+inset
+        local v=249-i*28/148
+        box(x,131+i,240-2*x,1,rgb(146,124,66))
+        box(x,129+i,240-2*x,1,rgb(255,253,232))
+        if i>0 and i<148 then box(x+1,129+i,238-2*x,1,rgb(v,v+3,v-3)) end
+    end
+    middle(saved and UI.L("书签已保存","Bookmark saved") or UI.L("添加书签","Add bookmark"),151,184,title,ink)
+    middle(UI.L("阅读进度    ","Progress    ")..pct,178,178,small,dim)
+    local row=UI.fn.icon("dialogfocus")
+    local y=195+36*(pos-1)
+    if row then
+        rb.lcd_bitmap_part(row,0,8,198,21,y+8,198,16)
+        for n,d in ipairs({7,5,4,3,2,2,1,1}) do
+            rb.lcd_bitmap_part(row,d,n-1,198,21+d,y+n-1,198-2*d,1)
+            rb.lcd_bitmap_part(row,d,32-n,198,21+d,y+32-n,198-2*d,1)
+        end
+    end
+    middle(saved and UI.L("继续阅读","Keep reading") or UI.L("保存当前位置","Save this page"),211,180,pos==1 and bold or body,ink)
+    middle(saved and UI.L("回到书架","Back to shelf") or UI.L("取消","Cancel"),247,180,pos==2 and bold or body,ink)
+    hint(UI.L("滑动选择","Scroll"),UI.L("确认","OK"),UI.L("回正文","Read"))
 end
 
 -- Distinguish native WPS back from a fresh launch or the side-key overlay.
@@ -442,7 +583,7 @@ local function restoreBrowser()
         if item[3]==(section=="r" and "artists" or name=="all" and "all" or "albums") then pos=i break end
     end
     if name=="all" then
-        tracklist("all","全部曲目")
+        tracklist("all",UI.L("全部曲目","All tracks"))
     elseif section=="a" and albums[index] then
         enter("albums",index)
         tracklist(name,albums[index][1])
@@ -466,7 +607,7 @@ confirmTrack=function()
     playtrack()
 end
 openPlaying=function()
-    if state=="reader" or state=="shelf" then toggle()
+    if state=="reader" or state=="shelf" or state=="bookmark" or state=="saved" then toggle()
     elseif state=="albums" then
         tracklist("a"..pos,albums[pos][1])
         if state=="tracks" then confirmTrack() end
@@ -475,7 +616,7 @@ openPlaying=function()
 end
 titleText=function()
     local path=trackPath()
-    if not path then return "暂无播放" end
+    if not path then return UI.L("暂无播放","Nothing playing") end
     return (path:match("([^/]+)$") or path):gsub("%.[^%.]+$","")
 end
 end
@@ -489,9 +630,9 @@ local function stopPress()
 end
 local function timerText()
     local t=rb.get_sleep_timer()
-    return t>0 and ((t+59)/60).." 分" or "关闭"
+    return t>0 and ((t+59)/60)..UI.L(" 分"," min") or UI.L("关闭","Off")
 end
-local destinations={{"Pivot 主屏"},{"音乐资料库"},{"书架"},{"工具"},{"设置"},{"快捷设置"}}
+local destinations={{UI.L("Pivot 主屏","Pivot Home")},{UI.L("音乐资料库","Music library")},{UI.L("书架","Books")},{UI.L("工具","Tools")},{UI.L("设置","Settings")},{UI.L("快捷设置","Quick settings")}}
 local function jump(n)
     root()
     if n==0 then return end
@@ -531,35 +672,27 @@ local function drawLinks()
         last_bg="links"
     end
     if backdrop then paint(backdrop,0,0,240,320) else box(0,0,240,320,ink) end
-    label("捷径",24,51,174,title)
+    label(UI.L("捷径","Shortcuts"),24,52,174,title)
     if not destinations.focus then
         destinations.focus=rb.read_bmp_file(prefix.."focus.bmp",false,false)
         destinations.row=rb.read_bmp_file(prefix.."row.bmp",false,false)
     end
     for i,v in ipairs(destinations) do
-        local y=75+(i-1)*35
+        local y=70+(i-1)*35
         local active=pos==i
         local img=active and destinations.focus or destinations.row
         if img then rb.lcd_bitmap_transparent(img,19,y,202,33)
         elseif active then paint(UI.fn.icon("glassfocus"),21,y,198,32) end
         label(v[1],30,y+16,180,body,active and ink or white)
     end
-    hint("滑动选择","确认打开","返回上级")
+    hint(UI.L("滑动选择","Scroll"),UI.L("确认打开","Open"),UI.L("返回上级","Back"))
 end
--- FiiO M3K 1.1.0 / Render within a single 240x320 RGB565 surface.
+-- FiiO M3K 1.2 / Render within a single 240x320 RGB565 surface.
 do
 local U=UI
 U.fn={}
 function U.fn.flag(x) return x==true or tonumber(x)==1 end
-function U.fn.setting(key,default)
-    local ok,value=pcall(function()
-        require("settings")
-        require("rbsettings")
-        return rb.settings.read("global_settings",rb.system.global_settings[key],"system")
-    end)
-    if ok and value~=nil then return value end
-    return default
-end
+U.fn.setting=UI.setting
 -- The selected Rockbox theme is the sole source of truth. Preview only.
 local styles={"PivotLeaf","PivotCoral"}
 U.themeIndex=nil
@@ -572,20 +705,20 @@ function U.fn.themeHelp(index)
 end
 function U.fn.themeHelpView()
     U.fn.scene("win")
-    U.fn.caption("切换主题")
+    U.fn.caption(UI.L("切换主题","Change theme"))
     middle(pos==2 and "Pivot Coral" or "Pivot Leaf",106,195,title,leaf)
-    middle("在系统主菜单中打开",151,200,body,mist)
-    middle("设置 → 主题设置 → 主题",184,202,body)
-    middle("选好后重新打开 Pivot",217,201,body,mist)
-    hint("","进入系统",U.themeIndex and "返回上级" or "退出")
+    middle(UI.L("在系统主菜单中打开","Open Rockbox settings"),151,200,body,mist)
+    middle(UI.L("设置 → 主题设置 → 主题","Theme Settings  /  Themes"),184,202,body)
+    middle(UI.L("选好后重新打开 Pivot","Select a theme, reopen Pivot"),217,201,body,mist)
+    hint("",UI.L("进入系统","Rockbox"),U.themeIndex and UI.L("返回上级","Back") or UI.L("退出","Exit"))
 end
 function U.home()
     U.fn.scene('home'..pos)
-    label("快捷方式",13,40,114,small)
-    label("0"..pos.."  /  04",225,40,90,small,white,"r")
-    middle(({"音乐","书架","工具","设置"})[pos],190,193,title)
-    middle(({"文件浏览  ·  正在播放","便笺  ·  阅读  ·  书签","文件  ·  插件  ·  时钟","声音  ·  显示  ·  系统"})[pos],217,214,small)
-    hint("滑动选择","确认打开","播放界面")
+    label(UI.L("快捷方式","Shortcuts"),24,46,114,small)
+    label("0"..pos.." / 04",216,46,90,small,white,"r")
+    middle(({UI.L("音乐","Music"),UI.L("书架","Books"),UI.L("工具","Tools"),UI.L("设置","Settings")})[pos],183,193,title)
+    middle(({UI.L("文件浏览  ·  正在播放","Files  ·  Now Playing"),UI.L("便笺  ·  阅读  ·  书签","Shelf  ·  Reader  ·  Bookmarks"),UI.L("文件  ·  插件  ·  时钟","Files  ·  Plugins  ·  Clock"),UI.L("声音  ·  显示  ·  系统","Sound  ·  Display  ·  System")})[pos],211,200,small)
+    hint(UI.L("滑动选择","Scroll"),UI.L("确认打开","Open"),UI.L("播放界面","Player"))
 end
 
 function U.fn.vol()
@@ -595,11 +728,16 @@ end
 function U.fn.light() return U.light or U.fn.setting("brightness",50) end
 function U.fn.eq() if U.eq~=nil then return U.eq end return U.fn.flag(U.fn.setting("eq_enabled",false)) end
 function U.fn.shuffle() return U.fn.flag(U.fn.setting("playlist_shuffle",false)) end
-function U.fn.cycle() return ({"顺序","全部","单曲","随机","A-B"})[1+U.fn.setting("repeat_mode",0)] or "其他" end
-function U.fn.yn(b) return b and "开" or "关" end
+function U.fn.cycle() return ({UI.L("顺序","Off"),UI.L("全部","All"),UI.L("单曲","One"),UI.L("随机","Shuffle"),"A-B"})[1+U.fn.setting("repeat_mode",0)] or UI.L("其他","Other") end
+function U.fn.yn(b) return b and UI.L("开","On") or UI.L("关","Off") end
 function U.fn.pct(b) return b and b>=0 and b.."%" or "--" end
 function U.fn.getDate()
     local tm=os.date("*t")
+    if not UI.zh then
+        local day=({"Sun","Mon","Tue","Wed","Thu","Fri","Sat"})[tm.wday+1]
+        local month=({"Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"})[tm.month+1]
+        return day..",  "..month.." "..tm.day
+    end
     return string.format("%d 月 %d 日    星期%s",tm.month+1,tm.day,({"日","一","二","三","四","五","六"})[tm.wday+1] or "")
 end
 function U.fn.icon(n)
@@ -611,12 +749,12 @@ function U.fn.scene(s)
     bg(U.dirArt..s)
 end
 function U.fn.caption(s,sub)
-    label(s,23,51,145,title)
+    label(s,24,52,sub and 126 or 192,title)
     if sub then label(sub,216,52,65,small,mist,"r") end
 end
 function U.fn.toggleView(on)
-    paint(U.fn.icon(U.fn.yn(on)=="开" and "on" or "off"),162,40,54,28)
-    label(U.fn.yn(on),on and 178 or 197,53,19,small,white,"m")
+    paint(U.fn.icon(U.fn.flag(on) and "on" or "off"),162,40,54,28)
+    label(U.fn.yn(on),on and 178 or 197,53,23,small,white,"m")
 end
 function U.fn.numeric(s,y)
     middle(s,y,203,U.num)
@@ -643,19 +781,19 @@ function U.depart()
 end
 U.cache={}
 U.fn.menus={
-  tools={"tools","工具",111,44,true,{"文件浏览","files"},{"游戏与插件","plugins"},{"时钟","clock"},{"秒表","stopwatch"}},
-  files={"files","文件浏览",87,44,true,{"音乐","musicdir"},{"电子书","bookdir"},{"播放列表","listdir"},{"主题","theme"}},
-  plugins={"plugins","游戏与插件",86,45,true,{"时钟","clock"},{"秒表","stopwatch"},{"文本阅读器","bookdir"},{"游戏","games"}},
-  prefs={"prefs","设置",99,37,false,{"声音","sound"},{"播放设置","playopts"},{"显示","display"},{"系统","system"},{"关机","power"}},
-  sound={"sound","声音",117,48,false,{"音量","volume",U.fn.vol},{"均衡器","eq"},{"播放设置","playopts"}},
-  display={"display","显示",117,48,false,{"屏幕亮度","brightness",function()return U.fn.light().."%" end},{"主题","theme"},{"锁定预览","glance"}},
-  playopts={"win","播放设置",78,40,false,{"循环模式","repeatinfo",U.fn.cycle},{"随机播放","shuffleinfo",function()return U.fn.yn(U.fn.shuffle()) end},{"播放队列","queue"},{"睡眠定时","sleep"}},
-  system={"win","系统",78,40,false,{"语言","language",function()return "简体中文" end},{"睡眠定时","sleep",timerText},{"关于播放器","about"},{"USB 连接","usb"},{"电池状态","battery"},{fromHotkey and "返回播放" or "系统主菜单","native"}},
+  tools={"tools",UI.L("工具","Tools"),111,44,true,{UI.L("文件浏览","Files"),"files"},{UI.L("游戏与插件","Games & plugins"),"plugins"},{UI.L("时钟","Clock"),"clock"},{UI.L("秒表","Stopwatch"),"stopwatch"}},
+  files={"files",UI.L("文件浏览","Files"),87,44,true,{UI.L("音乐","Music"),"musicdir"},{UI.L("电子书","Books"),"bookdir"},{UI.L("播放列表","Playlists"),"listdir"},{UI.L("主题","Themes"),"theme"}},
+  plugins={"plugins",UI.L("游戏与插件","Games & plugins"),86,45,true,{UI.L("时钟","Clock"),"clock"},{UI.L("秒表","Stopwatch"),"stopwatch"},{UI.L("文本阅读器","Text reader"),"bookdir"},{UI.L("游戏","Games"),"games"}},
+  prefs={"prefs",UI.L("设置","Settings"),99,37,false,{UI.L("声音","Sound"),"sound"},{UI.L("播放设置","Playback"),"playopts"},{UI.L("显示","Display"),"display"},{UI.L("系统","System"),"system"},{UI.L("关机","Power off"),"power"}},
+  sound={"sound",UI.L("声音","Sound"),117,48,false,{UI.L("音量","Volume"),"volume",U.fn.vol},{UI.L("均衡器","Equalizer"),"eq"},{UI.L("播放设置","Playback"),"playopts"}},
+  display={"display",UI.L("显示","Display"),117,48,false,{UI.L("屏幕亮度","Brightness"),"brightness",function()return U.fn.light().."%" end},{UI.L("主题","Themes"),"theme"},{UI.L("锁定预览","Lock preview"),"glance"}},
+  playopts={"win",UI.L("播放设置","Playback"),78,40,false,{UI.L("循环模式","Repeat"),"repeatinfo",U.fn.cycle},{UI.L("随机播放","Shuffle"),"shuffleinfo",function()return U.fn.yn(U.fn.shuffle()) end},{UI.L("播放队列","Queue"),"queue"},{UI.L("睡眠定时","Sleep timer"),"sleep"}},
+  system={"win",UI.L("系统","System"),78,40,false,{UI.L("语言","Language"),"language",function()return UI.L("简体中文","English") end},{UI.L("睡眠定时","Sleep timer"),"sleep",timerText},{UI.L("关于播放器","About"),"about"},{UI.L("USB 连接","USB"),"usb"},{UI.L("电池状态","Battery"),"battery"},{fromHotkey and UI.L("返回播放","Back to player") or UI.L("系统主菜单","Rockbox menu"),"native"}},
 }
 function U.fn.panel(m)
     U.fn.scene(m[1])
-    if m[1]=="win" or state=="files" or state=="plugins" then U.fn.caption(m[2],state=="files" and "根目录" or nil)
-    else label(m[2],82,62,134,title) end
+    if m[1]=="win" or state=="files" or state=="plugins" then U.fn.caption(m[2],state=="files" and UI.L("根目录","Root") or nil)
+    else label(m[2],80,65,136,title) end
     local first=math.max(1,pos-4)
     for i=first,math.min(#m-5,first+4) do
         local item=m[i+5]
@@ -668,15 +806,15 @@ function U.fn.panel(m)
         label(item[1],x,y+16,206-x-rb.font_getstringsize(val,body)-5,sel and bold or body,sel and ink or white)
         label(val,209,y+16,85,item[3] and small or title,sel and ink or mist,"r")
     end
-    if state=="playopts" then middle(U.fn.shuffle() and "随机播放" or "按播放列表顺序播放",263,184,small,mist) end
-    hint("滑动选择","确认打开","返回上级")
+    if state=="playopts" then middle(U.fn.shuffle() and UI.L("随机播放","Shuffle") or UI.L("按播放列表顺序播放","Playlist order"),263,184,small,mist) end
+    hint(UI.L("滑动选择","Scroll"),UI.L("确认打开","Open"),UI.L("返回上级","Back"))
 end
 U.fn.dot={{118,84,4},{133,87,2},{147,91,2},{160,98,2},{170,108,2},{178,119,4},{185,133,2},{188,147,2},{188,161,2},{185,175,2},{178,188,4},{170,200,2},{160,210,2},{147,217,2},{133,221,2},{118,222,4},{105,221,2},{91,217,2},{78,210,2},{68,200,2},{58,188,4},{53,175,2},{50,161,2},{50,147,2},{53,133,2},{58,119,4},{68,108,2},{78,98,2},{91,91,2},{105,87,2}}
 function U.fn.watch()
     U.fn.scene("watch")
     local ticks=watchSaved+(watchStart and rb.current_tick()-watchStart or 0)
     local frac=ticks%6000
-    U.fn.caption("秒表",watchStart and "计时中" or (ticks>0 and "已暂停" or "就绪"))
+    U.fn.caption(UI.L("秒表","Stopwatch"),watchStart and UI.L("计时中","Running") or (ticks>0 and UI.L("已暂停","Paused") or UI.L("就绪","Ready")))
     local lights=watchStart and 1+frac/200 or ticks>0 and 1+frac/200 or 0
     for i=1,lights do
         local x,y,w=unpack(U.fn.dot[i])
@@ -685,17 +823,17 @@ function U.fn.watch()
     local t=string.format("%02d:%02d.%02d",ticks/6000,(ticks/100)%60,ticks%100)
     if ticks>=600000 then t=string.format("%02d:%02d:%02d",(ticks/360000)%100,ticks/6000%60,ticks/100%60) end
     U.fn.numeric(t,155)
-    middle(watchStart and "计时中" or (ticks>0 and "已暂停" or "待开始"),184,131,small,mist)
-    middle(watchStart and "暂停计时" or (ticks>0 and "继续计时" or "开始计时"),264,180,bold,rgb(194,241,134))
-    hint(ticks>0 and "向左归零" or "",watchStart and "确认暂停" or (ticks>0 and "确认继续" or "确认开始"),"返回上级")
+    middle(watchStart and UI.L("计时中","Running") or (ticks>0 and UI.L("已暂停","Paused") or UI.L("待开始","Ready")),184,131,small,mist)
+    middle(watchStart and UI.L("暂停计时","Pause") or (ticks>0 and UI.L("继续计时","Resume") or UI.L("开始计时","Start")),264,180,bold,rgb(194,241,134))
+    hint(ticks>0 and UI.L("向左归零","Reset") or "",watchStart and UI.L("确认暂停","Pause") or (ticks>0 and UI.L("确认继续","Resume") or UI.L("确认开始","Start")),UI.L("返回上级","Back"))
 end
 function U.fn.clock()
     U.fn.scene("time")
-    label("时钟",17,52,131,title)
+    label(UI.L("时钟","Clock"),24,52,131,title)
     digits(os.date("%H"),os.date("%M"),131)
     middle(U.fn.getDate(),177,202,body)
-    middle("打开秒表",251,150,bold)
-    hint("","确认秒表","返回上级")
+    middle(UI.L("打开秒表","Open stopwatch"),251,150,bold)
+    hint("",UI.L("确认秒表","Stopwatch"),UI.L("返回上级","Back"))
 end
 function U.fn.glance()
     local playing=now()
@@ -703,78 +841,79 @@ function U.fn.glance()
     digits(os.date("%H"),os.date("%M"),82)
     middle(U.fn.getDate(),122,204,small)
     local ok,name=pcall(titleText)
-    label(ok and name or "音乐",81,173,134,bold)
-    label(playing==0 and "音乐  /  FiiO M3K" or (bit.band(playing,2)~=0 and "已暂停" or "正在播放"),81,197,135,small,mist)
-    middle("确认返回",282,190,small)
-    hint("","时钟预览","返回上级")
+    label(ok and name or UI.L("音乐","Music"),81,173,134,bold)
+    label(playing==0 and UI.L("音乐  /  FiiO M3K","Music  /  FiiO M3K") or (bit.band(playing,2)~=0 and UI.L("已暂停","Paused") or UI.L("正在播放","Now Playing")),81,197,135,small,mist)
+    middle(UI.L("确认返回","Back"),270,190,small)
+    hint("",UI.L("时钟预览","Clock"),UI.L("返回上级","Back"))
 end
 function U.fn.slider()
     local b=state=="brightness"
     U.fn.scene(state)
-    U.fn.caption(b and "屏幕亮度" or "播放音量")
+    U.fn.caption(b and UI.L("屏幕亮度","Brightness") or UI.L("播放音量","Volume"))
     local min,max=rb.sound("min",0),rb.sound("max",0)
     local x=b and U.fn.light() or ((rb.sound("current",0)-min)*100/math.max(1,max-min))
     U.fn.numeric(b and x.."%" or U.fn.vol(),185)
     local w=math.max(6,math.min(188,(x*194)/100))
     rb.lcd_bitmap_part(U.fn.icon("bar"),0,0,194,23,218,w,6)
     paint(U.fn.icon("knob"),13+w,212,20,20)
-    label(b and "暗" or "-",23,244,22,body,mist)
-    label(b and "亮" or "+",216,244,22,body,mist,"r")
+    label(b and UI.L("暗","Min") or "-",23,244,35,body,mist)
+    label(b and UI.L("亮","Max") or "+",216,244,35,body,mist,"r")
     local ok,track=pcall(titleText)
-    middle(b and "本次预览  ·  退出后恢复" or (ok and track or "当前音量"),271,190,small,mist)
-    hint("滑动调节",b and "保留预览" or "确认完成",b and "取消预览" or "返回上级")
+    middle(b and UI.L("本次预览  ·  退出后恢复","Preview until you exit") or (ok and track or UI.L("当前音量","Current volume")),271,190,small,mist)
+    hint(UI.L("滑动调节","Adjust"),b and UI.L("保留预览","Keep") or UI.L("确认完成","Done"),b and UI.L("取消预览","Cancel") or UI.L("返回上级","Back"))
 end
 function U.fn.sleep()
     U.fn.scene("sleep")
     local left=rb.get_sleep_timer()
     local active=left>0
-    U.fn.caption("睡眠定时")
+    U.fn.caption(UI.L("睡眠定时","Sleep timer"))
     U.fn.toggleView(active)
-    local s=U.edited and (U.mins.." 分钟") or active and ((left+59)/60).." 分钟" or "定时已关闭"
+    local s=U.edited and (U.mins..UI.L(" 分钟"," min")) or active and ((left+59)/60)..UI.L(" 分钟"," min") or UI.L("定时已关闭","Timer off")
     middle(s,196,201,title)
     local t=os.date("*t")
     local untilmin=(t.hour*60+t.min+(left+t.sec)/60)%1440
-    middle(U.edited and "确认应用新时长" or active and string.format("将在 %02d:%02d 停止播放",untilmin/60,untilmin%60) or "确认键开启 30 分钟定时",235,204,small,mist)
-    hint("滑动选时",U.edited and "确认应用" or active and "确认关闭" or "确认开启","返回上级")
+    middle(U.edited and UI.L("确认应用新时长","Press OK to apply") or active and string.format(UI.L("将在 %02d:%02d 停止播放","Playback ends at %02d:%02d"),untilmin/60,untilmin%60) or UI.L("确认键开启 30 分钟定时","Press OK for 30 min"),235,204,small,mist)
+    hint(UI.L("滑动选时","Adjust"),U.edited and UI.L("确认应用","Apply") or active and UI.L("确认关闭","Turn off") or UI.L("确认开启","Start"),UI.L("返回上级","Back"))
 end
 function U.fn.systeminfo()
     local name=state
     U.fn.scene(name)
     if name=="about" then
-        U.fn.caption("关于播放器")
+        U.fn.caption(UI.L("关于播放器","About"))
         middle("FiiO M3K",163,196,title)
-        for i,v in ipairs({{"显示","240 × 320"},{"主题","Pivot  1.1.0"},{"界面语言","简体中文"}}) do
+        for i,v in ipairs({{UI.L("显示","Display"),"240 × 320"},{UI.L("主题","Themes"),"Pivot 1.2"},{UI.L("界面语言","Language"),UI.L("简体中文","English")}}) do
             local y=166+33*i
             label(v[1],29,y,67,small,mist)
             label(v[2],211,y,126,body,white,"r")
             if i<3 then box(29,y+16,182,1,dim) end
         end
     elseif name=="language" then
-        U.fn.caption("语言")
-        label("简体中文",32,102,123,bold,ink)
-        label("当前",210,102,56,small,ink,"r")
-        middle("主题界面使用简体中文",161,196,small,mist)
-        middle("中文、 English、 123",203,190,body,mist)
+        U.fn.caption(UI.L("语言","Language"))
+        label(UI.L("简体中文","English"),32,102,123,bold,ink)
+        label(UI.L("当前","Active"),210,102,56,small,ink,"r")
+        middle(UI.L("跟随 Rockbox 系统语言","Follows Rockbox language"),152,196,small,mist)
+        middle(UI.L("设置 → 常规设置","Settings  /  General Settings"),183,196,body)
+        middle(UI.L("选择语言后重新打开 Pivot","Language  /  Reopen Pivot"),213,196,small,mist)
     elseif name=="usb" then
-        U.fn.caption("USB 连接")
+        U.fn.caption(UI.L("USB 连接","USB"))
         local ok,c=pcall(rb.usb_inserted)
-        middle(ok and (U.fn.flag(c) and "已接入 USB" or "未接入 USB") or "USB 使用说明",175,193,title)
-        middle("传输完成后，请先安全弹出",203,198,small,mist)
-        middle("返回系统",252,165,bold,ink)
+        middle(ok and (U.fn.flag(c) and UI.L("已接入 USB","USB connected") or UI.L("未接入 USB","USB offline")) or UI.L("USB 使用说明","USB transfer"),175,193,title)
+        middle(UI.L("传输完成后，请先安全弹出","Eject safely after transfer"),203,198,small,mist)
+        middle(UI.L("返回系统","System"),252,165,bold,ink)
     elseif name=="battery" then
         local n=rb.battery_level()
-        U.fn.caption("电池状态")
+        U.fn.caption(UI.L("电池状态","Battery"))
         if n>0 then box(82,103,math.min(72,(72*n+49)/100),26,n<15 and rgb(248,117,79) or leaf) end
-        middle("电量  "..U.fn.pct(n),172,193,title)
+        middle(UI.L("电量  ","Battery  ")..U.fn.pct(n),172,193,title)
         local ok,v=pcall(rb.battery_voltage)
-        middle(n>=0 and n<15 and "请连接电源充电" or ok and v and v>0 and (v.." mV") or "电池信息",201,186,small,mist)
-        middle("知道了",252,165,bold,ink)
+        middle(n>=0 and n<15 and UI.L("请连接电源充电","Connect a charger") or ok and v and v>0 and (v.." mV") or UI.L("电池信息","Battery info"),201,186,small,mist)
+        middle(UI.L("知道了","OK"),252,165,bold,ink)
     end
-    hint("","确认完成","返回系统")
+    hint("",UI.L("确认完成","Done"),UI.L("返回系统","System"))
 end
 function U.fn.equalizer()
     U.fn.scene("eq")
-    U.fn.caption("均衡器")
+    U.fn.caption(UI.L("均衡器","Equalizer"))
     U.fn.toggleView(U.fn.eq())
     local bands=U.fn.setting("eq_band_settings",{})
     for i=0,4 do
@@ -792,46 +931,46 @@ function U.fn.equalizer()
             label(f>=1000 and f%1000==0 and (f/1000).."k" or tostring(f),x,239,39,small,white,"m")
         end
     end
-    middle((U.eq~=nil and "试听" or "增益").."  /  dB     "..U.eqPage.." / 2",268,176,small,mist)
-    hint("左右翻页","确认试听","返回声音")
+    middle((U.eq~=nil and UI.L("试听","Preview") or UI.L("增益","Gain")).."  /  dB     "..U.eqPage.." / 2",268,176,small,mist)
+    hint(UI.L("左右翻页","Page"),UI.L("确认试听","Test"),UI.L("返回声音","Sound"))
 end
 function U.fn.theme()
     U.fn.scene("theme"..pos)
-    U.fn.caption("主题")
+    U.fn.caption(UI.L("主题","Themes"))
     for i=1,2 do
         local x=68+(i-1)*104
-        label("音乐",x,156,83,small,white,"m")
-        label(i==1 and "绿叶" or "经典珊瑚",x,229,96,bold,pos==i and leaf or white,"m")
+        label(UI.L("音乐","Music"),x,156,83,small,white,"m")
+        label(i==1 and UI.L("绿叶","Leaf") or UI.L("经典珊瑚","Coral"),x,229,96,bold,pos==i and leaf or white,"m")
     end
-    middle(pos==U.themeIndex and "当前主题" or "确认预览，再按查看切换方法",268,204,small,mist)
-    hint("滑动选择","确认预览","返回上级")
+    middle(pos==U.themeIndex and UI.L("当前主题","Active theme") or UI.L("确认预览，再按查看切换方法","Preview, then OK for help"),268,204,small,mist)
+    hint(UI.L("滑动选择","Scroll"),UI.L("确认预览","Preview"),UI.L("返回上级","Back"))
 end
 function U.fn.preview()
     U.fn.scene("preview"..pos)
-    label("快捷方式",13,40,114,small)
-    label("01  /  04",225,40,90,small,white,"r")
-    middle("音乐",188,194,title)
-    middle("文件浏览  ·  正在播放",217,207,small)
-    hint("左右预览","切换方法","返回上级")
+    label(UI.L("快捷方式","Shortcuts"),24,46,114,small)
+    label("01 / 04",216,46,90,small,white,"r")
+    middle(UI.L("音乐","Music"),183,194,title)
+    middle(UI.L("文件浏览  ·  正在播放","Files  ·  Now Playing"),211,200,small)
+    hint(UI.L("左右预览","Browse"),UI.L("切换方法","How to"),UI.L("返回上级","Back"))
 end
 function U.fn.quick()
     U.fn.scene("quick"..U.q)
-    U.fn.caption("快捷设置","M3K")
-    local t={{"随机播放",U.fn.yn(U.fn.shuffle()),120,72},{"屏幕亮度",U.fn.pct(U.fn.light()),67,147},{"睡眠定时",timerText(),177,147},{"循环模式",U.fn.cycle(),120,222}}
+    U.fn.caption(UI.L("快捷设置","Quick settings"),"M3K")
+    local t={{UI.L("随机播放","Shuffle"),U.fn.yn(U.fn.shuffle()),120,72},{UI.L("屏幕亮度","Brightness"),U.fn.pct(U.fn.light()),67,147},{UI.L("睡眠定时","Sleep timer"),timerText(),177,147},{UI.L("循环模式","Repeat"),U.fn.cycle(),120,222}}
     for i,v in ipairs(t) do
         label(v[1],v[3],v[4]+18,96,small,U.q==i and ink or white,"m")
         label(v[2],v[3],v[4]+42,96,body,U.q==i and ink or leaf,"m")
     end
-    hint("方向选择","确认打开","返回上级")
+    hint(UI.L("方向选择","Select"),UI.L("确认打开","Open"),UI.L("返回上级","Back"))
 end
 function U.fn.power()
     U.fn.scene("power")
-    middle("关闭播放器？",156,200,title,ink)
-    middle("播放将停止",185,181,small,dim)
+    middle(UI.L("关闭播放器？","Power off?"),156,200,title,ink)
+    middle(UI.L("播放将停止","Playback will stop"),185,181,small,dim)
     paint(U.fn.icon("dialogfocus"),21,203+38*(pos-1),198,32)
-    middle("取消",219,170,bold,ink)
-    middle("关机",257,170,body,rgb(147,40,28))
-    hint("滑动选择",pos==1 and "确认取消" or "确认关机","返回设置")
+    middle(UI.L("取消","Cancel"),219,170,bold,ink)
+    middle(UI.L("关机","Power off"),257,170,body,rgb(147,40,28))
+    hint(UI.L("滑动选择","Scroll"),pos==1 and UI.L("确认取消","Cancel") or UI.L("确认关机","Power off"),UI.L("返回设置","Settings"))
 end
 function U.fn.notice()
     U.fn.scene("win")
@@ -839,24 +978,24 @@ function U.fn.notice()
     U.fn.caption(item[1])
     middle(item[2],115,204,title)
     for j=3,#item do middle(item[j],115+(j-2)*34,201,body,mist) end
-    hint("","确认返回","返回上级")
+    hint("",UI.L("确认完成","Done"),UI.L("返回上级","Back"))
 end
 function U.fn.explain(...)
     U.notice={...}
     enter("notice")
 end
 function U.fn.folder(path)
-    if not rb.dir_exists(path) then tip("目录不存在") return end
+    if not rb.dir_exists(path) then tip(UI.L("目录不存在","Folder missing")) return end
     local rows={}
     local audio={mp3=true,wav=true,ogg=true,flac=true,m4a=true,aac=true,ape=true,wma=true,opus=true}
     for n,isdir in luadir.dir(path) do
         local hidden=n:sub(1,1)=="." or n:sub(1,1)=="<" or n=="System Volume Information" or n=="$RECYCLE.BIN"
         if not hidden and (isdir or audio[(n:match("%.([^%.]+)$") or ""):lower()]) then
-            rows[#rows+1]={n,isdir and "目录" or "",isdir}
+            rows[#rows+1]={n,isdir and UI.L("目录","Folder") or "",isdir}
         end
     end
     if #rows==0 then
-        U.fn.explain("文件浏览","这里没有音乐","请在卡根目录创建 MUSIC","放入自己的音频文件","再打开文件浏览")
+        U.fn.explain(UI.L("文件浏览","Files"),UI.L("这里没有音乐","No music here"),UI.L("请在卡根目录创建 MUSIC","Create /MUSIC on the card"),UI.L("放入自己的音频文件","Copy your audio files"),UI.L("再打开文件浏览","Reopen Files"))
         return
     end
     table.sort(rows,function(a,b) if a[3]~=b[3] then return a[3] end return a[1]<b[1] end)
@@ -866,9 +1005,9 @@ end
 function U.fn.catalogMenu()
     U.fn.scene("win")
     local r=state=="folder" and U.dir.rows or albums
-    U.fn.caption(state=="folder" and (U.dir.path:match("[^/]+$") or "音乐文件夹") or "播放列表",pos.." / "..#r)
-    rows(r,94,34,6)
-    hint("滑动选择","确认打开","返回上级")
+    U.fn.caption(state=="folder" and (U.dir.path:match("[^/]+$") or UI.L("音乐文件夹","Music folder")) or UI.L("播放列表","Playlists"),pos.." / "..#r)
+    rows(r,90,34,6)
+    hint(UI.L("滑动选择","Scroll"),UI.L("确认打开","Open"),UI.L("返回上级","Back"))
 end
 U.fn.custom={themehelp=U.fn.themeHelpView,clock=U.fn.clock,stopwatch=U.fn.watch,glance=U.fn.glance,volume=U.fn.slider,brightness=U.fn.slider,eq=U.fn.equalizer,sleep=U.fn.sleep,
  battery=U.fn.systeminfo,language=U.fn.systeminfo,usb=U.fn.systeminfo,about=U.fn.systeminfo,theme=U.fn.theme,preview=U.fn.preview,quick=U.fn.quick,
@@ -890,8 +1029,8 @@ end
 function U.fn.route(n)
     if n=="musicdir" then U.fn.folder(rb.dir_exists("/MUSIC") and "/MUSIC" or "/")
     elseif n=="rootdir" then U.fn.folder("/")
-    elseif n=="import" then U.fn.explain("导入音乐","存储卡  /  MUSIC","在卡根目录创建 MUSIC","放入音频或专辑文件夹","从文件浏览选择歌曲")
-    elseif n=="all" then tracklist("all","全部曲目")
+    elseif n=="import" then U.fn.explain(UI.L("导入音乐","Add music"),UI.L("存储卡  /  MUSIC","SD card  /  MUSIC"),UI.L("在卡根目录创建 MUSIC","Create /MUSIC on the card"),UI.L("放入音频或专辑文件夹","Add tracks or albums"),UI.L("从文件浏览选择歌曲","Open a track in Files"))
+    elseif n=="all" then tracklist("all",UI.L("全部曲目","All tracks"))
     elseif n=="albums" or n=="artists" then enter(n)
     elseif n=="playing" then wps()
     elseif n=="home" then root()
@@ -899,14 +1038,14 @@ function U.fn.route(n)
     elseif n=="listdir" then
         UI.index()
         if #albums>0 then enter("listdir")
-        else U.fn.explain("播放列表","暂无专辑列表","请在文件浏览中选择音乐","或使用系统的播放列表") end
+        else U.fn.explain(UI.L("播放列表","Playlists"),UI.L("暂无专辑列表","No albums"),UI.L("请在文件浏览中选择音乐","Play music from Files"),UI.L("或使用系统的播放列表","or open Rockbox playlists")) end
     elseif n=="native" then if fromHotkey then wps() else native() end
     elseif n=="theme" then enter("theme",U.themeIndex)
-    elseif n=="games" then U.fn.explain("游戏","已安装的游戏","系统主菜单 → 插件","选择游戏并打开","播放页长按左上进系统")
-    elseif n=="repeatinfo" then U.fn.explain("循环模式",U.fn.cycle(),"在系统主菜单打开","设置 → 播放设置","选择「重复」调整")
-    elseif n=="shuffleinfo" then U.fn.explain("随机播放",U.fn.yn(U.fn.shuffle()),"在系统主菜单打开","设置 → 播放设置","选择「随机播放」调整")
+    elseif n=="games" then U.fn.explain(UI.L("游戏","Games"),UI.L("已安装的游戏","Installed games"),UI.L("系统主菜单 → 插件","Rockbox  /  Plugins"),UI.L("选择游戏并打开","Choose Games"),UI.L("播放页长按左上进系统","Pick a game to play"))
+    elseif n=="repeatinfo" then U.fn.explain(UI.L("循环模式","Repeat"),U.fn.cycle(),UI.L("在系统主菜单打开","In the Rockbox menu"),UI.L("设置 → 播放设置","Settings  /  Playback"),UI.L("选择「重复」调整","Choose Repeat"))
+    elseif n=="shuffleinfo" then U.fn.explain(UI.L("随机播放","Shuffle"),U.fn.yn(U.fn.shuffle()),UI.L("在系统主菜单打开","In the Rockbox menu"),UI.L("设置 → 播放设置","Settings  /  Playback"),UI.L("选择「随机播放」调整","Choose Shuffle"))
     elseif n=="queue" then
-        if now()~=0 then wps() else U.fn.explain("播放队列","暂无播放","开始播放后","轻触中央查看队列") end
+        if now()~=0 then wps() else U.fn.explain(UI.L("播放队列","Queue"),UI.L("暂无播放","Nothing playing"),UI.L("开始播放后","Start playback"),UI.L("轻触中央查看队列","Tap center for the queue")) end
     else enter(n) end
 end
 function U.select()
@@ -918,9 +1057,9 @@ function U.select()
         elseif rb.file_exists(p) then
             local mode=rb.playlist("amount")>0 and rb.PLAYLIST_REPLACE or rb.PLAYLIST_INSERT_LAST
             local slot=rb.playlist("insert_track",p,mode,false,true)
-            if slot<0 or slot>=rb.playlist("amount") then tip("无法打开文件")
+            if slot<0 or slot>=rb.playlist("amount") then tip(UI.L("无法打开文件","Cannot open file"))
             else rb.playlist("start",slot,0,0) wps() end
-        else tip("未找到文件") end
+        else tip(UI.L("未找到文件","File not found")) end
     elseif state=="listdir" then tracklist("a"..pos,albums[pos][1])
     elseif state=="clock" then enter("stopwatch")
     elseif state=="stopwatch" then stopPress()
@@ -960,19 +1099,19 @@ local function draw()
     if state=="home" then UI.home()
     elseif state=="shelf" then shelf()
     elseif state=="reader" then paper()
+    elseif state=="bookmark" or state=="saved" then UI.bookmodal()
     elseif state=="albums" then album()
     elseif state=="library" then
-        UI.fn.scene("library") label("音乐资料库",82,62,135,title) rows(menu,114,37,5)
-        hint("滑动选择","确认打开","返回上级")
+        UI.fn.scene("library") label(UI.L("音乐资料库","Music library"),80,65,136,title) rows(menu,114,37,5)
+        hint(UI.L("滑动选择","Scroll"),UI.L("确认打开","Open"),UI.L("返回上级","Back"))
     elseif state=="links" then drawLinks()
     elseif state=="artists" or state=="tracks" then
         UI.fn.scene("win")
-        header(state=="artists" and "艺术家" or heading,pos,#menu)
-        rows(menu,94,34,6)
-        hint("滑动选择",state=="tracks" and "确认播放" or "查看歌曲","返回上级")
+        header(state=="artists" and UI.L("艺术家","Artists") or heading,pos,#menu)
+        rows(menu,90,34,6)
+        hint(UI.L("滑动选择","Scroll"),state=="tracks" and UI.L("确认播放","Play") or UI.L("查看歌曲","Tracks"),UI.L("返回上级","Back"))
     else UI.draw() end
     bar()
-    if volumeText and state~="volume" then box(0,296,240,24,ink) middle(volumeText,308,216,small,leaf) end
     rb.lcd_update()
 end
 local function forward()
@@ -985,7 +1124,13 @@ local function forward()
     elseif state=="albums" then tracklist("a"..pos,albums[pos][1])
     elseif state=="tracks" then confirmTrack()
     elseif state=="shelf" then readbook()
-    elseif state=="reader" then mark()
+    elseif state=="reader" then enter("bookmark")
+    elseif state=="bookmark" then
+        if pos==2 then pop() elseif mark() then state="saved" pos=1 end
+    elseif state=="saved" then
+        local p=pos
+        pop()
+        if p==2 then pop() end
     else UI.select() end
 end
 local function step(d)
@@ -995,6 +1140,7 @@ local function step(d)
     elseif state=="albums" then pos=wrap(pos+d,#albums)
     elseif state=="shelf" then pos=wrap(pos+d,#books)
     elseif state=="reader" then turn(d)
+    elseif state=="bookmark" or state=="saved" then pos=3-pos
     else UI.step(d) end
 end
 local function handle(key)

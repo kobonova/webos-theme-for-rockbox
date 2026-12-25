@@ -1,4 +1,4 @@
-# FiiO M3K 240x320 | Pivot | live Rockbox views
+# FiiO M3K 240x320 | Pivot 1.2 | live Rockbox views
 %wd
 %X(menu-bg.bmp)
 %Fl(2,12-Pivot-Sans.fnt)
@@ -7,30 +7,31 @@
 %xl(B,battery.bmp,0,0,13)
 %xl(F,menu-focus.bmp,0,0)
 %xl(U,menu-row.bmp,0,0)
-%Vi(-,19,75,202,210,1)
+%Vi(-,19,70,202,210,1)
 %Lb(r,202,35)
 %xl(H,leaf.bmp,0,0)
 %xl(J,coral.bmp,0,0)
 %V(0,0,240,320,-)%VB
 %?if(%St(wps), =, PivotCoral)<%xd(J)|%xd(H)>
 %V(0,0,240,320,-)
-%V(8,3,58,17,2)%Vf(ffffff)
+%dr(87,294,1,9,45564b)%dr(153,294,1,9,45564b)
+%V(24,13,52,17,2)%Vf(ffffff)
 Pivot
-%V(78,3,84,17,2)%Vf(ffffff)
+%V(88,13,64,17,2)%Vf(ffffff)
 %ac%?cc<%cH:%cM|--:-->
-%V(169,3,38,17,2)%Vf(ffffff)
+%V(154,13,36,17,2)%Vf(ffffff)
 %ar%?bl<--|%bl%%>
-%V(211,6,22,10,-)
+%V(194,16,22,10,-)
 %?bc<%xd(Bm)|%?bl<%xd(Ba)|%xd(Bb)|%xd(Bc)|%xd(Bd)|%xd(Be)|%xd(Bf)|%xd(Bg)|%xd(Bh)|%xd(Bi)|%xd(Bj)|%xd(Bk)|%xd(Bl)>>
-%V(24,39,192,25,3)%Vf(f4f6ee)
-%s%?if(%cs, =, 1)<主菜单|%?Lt<%Lt|菜单>>
-%V(2,300,76,17,7)%Vf(eaf0de)
-%ac滑动选择
-%V(82,300,76,17,7)%Vf(eaf0de)
-%ac确认打开
-%V(162,300,76,17,7)%Vf(eaf0de)
-%ac返回上级
-%V(224,75,2,207,-)%Vf(cadbd0)
+%V(24,40,192,25,3)%Vf(f4f6ee)
+%s%?or(%if(%St(lang), =, chinese-simp),%if(%St(lang), =, chinese-trad))<%?if(%cs, =, 1)<主菜单|%?Lt<%Lt|菜单>>|%?if(%cs, =, 1)<Main Menu|%?Lt<%Lt|Menu>>>
+%V(24,290,60,17,7)%Vf(eaf0de)
+%ac%?or(%if(%St(lang), =, chinese-simp),%if(%St(lang), =, chinese-trad))<滑动选择|Scroll>
+%V(90,290,60,17,7)%Vf(eaf0de)
+%ac%?or(%if(%St(lang), =, chinese-simp),%if(%St(lang), =, chinese-trad))<确认|Select>
+%V(156,290,60,17,7)%Vf(eaf0de)
+%ac%?or(%if(%St(lang), =, chinese-simp),%if(%St(lang), =, chinese-trad))<返回|Back>
+%V(224,70,2,207,-)%Vf(cadbd0)
 %?LB<%LB(0,0,2,207,-,noborder)|>
 %Vl(r,0,0,202,33,-)
 %?Lc<%xd(F)|%xd(U)>
